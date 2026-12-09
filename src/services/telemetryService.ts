@@ -11,7 +11,8 @@ import {
 import { INITIAL_PERFORMANCE } from './mockData';
 
 // const API_BASE_URL = 'http://localhost:8002';
-const API_BASE_URL = 'http://huzaifadot.pagekite.me';
+const API_BASE_URL = 'http://localhost:5000';
+// const API_BASE_URL = 'http://huzaifadot.pagekite.me';
 const POLL_INTERVAL = 1000;
 
 type AnyRecord = Record<string, any>;
@@ -98,6 +99,38 @@ class TelemetryService {
     this.startPolling();
   }
 
+public async refreshProcesses(): Promise<void> {
+  const data = await this.get<AnyRecord[]>('/api/processes');
+
+  this.processes = data.map(item => this.mapProcess(item));
+
+  this.notifySubscribers();
+}
+private async post(
+  path: string,
+  body?: unknown
+): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      ...(body !== undefined
+        ? { 'Content-Type': 'application/json' }
+        : {}),
+    },
+    ...(body !== undefined
+      ? { body: JSON.stringify(body) }
+      : {}),
+  });
+
+  if (!response.ok) {
+    const message = await response.text();
+    throw new Error(
+      message || `Request failed: HTTP ${response.status}`
+    );
+  }
+}
+
 private mapAppHistory(
   item: AppHistoryApiResponse
 ): AppHistoryDto {
@@ -105,26 +138,20 @@ private mapAppHistory(
   const tileUpdateBytes = numberValue(item.tileUpdateBytes);
 
   return {
-    id: item.name,
     name: item.name,
-    icon: null,
 
     cpuTime: item.cpuTime,
     cpuTimeSeconds: numberValue(item.cpuTimeSeconds),
 
     network: item.network,
     networkBytes,
-    networkBytesTotal: networkBytes,
 
     meteredNetwork: item.meteredNetwork,
     meteredNetworkBytes: numberValue(item.meteredNetworkBytes),
 
     tileUpdates: item.tileUpdates,
     tileUpdateBytes,
-    tileUpdatesBytes: tileUpdateBytes,
 
-    lastUsed: 'Unavailable',
-    historyPeriod: 'Unavailable',
   };
 }
 
@@ -235,14 +262,23 @@ private mapAppHistory(
     return response.json() as Promise<T>;
   }
 
-  private async optionalGet<T>(path: string): Promise<T | null> {
-    try {
-      return await this.get<T>(path);
-    } catch (error) {
-      console.warn(`[Telemetry] ${path}:`, error);
+private async optionalGet<T>(endpoint: string): Promise<T | null> {
+  try {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`);
+
+    if (!response.ok) {
+      console.error(
+        `[API] ${endpoint}: ${response.status} ${response.statusText}`
+      );
       return null;
     }
+
+    return await response.json() as T;
+  } catch (error) {
+    console.error(`[API] ${endpoint} failed:`, error);
+    return null;
   }
+}
 
   private async refresh(): Promise<void> {
     if (
@@ -256,32 +292,35 @@ private mapAppHistory(
     this.isRefreshing = true;
 
     try {
-      const [
-        performanceSummary,
-        cpu,
-        disks,
-        gpu,
-        memory,
-        network,
-        processes,
-        startupApps,
-        services,
-        users,
-        appHistory
-      ] = await Promise.all([
-        this.optionalGet<AnyRecord>('/api/Performance'),
-        this.optionalGet<AnyRecord>('/api/Performance/cpu'),
-        this.optionalGet<AnyRecord[]>('/api/Performance/disk'),
-        this.optionalGet<AnyRecord>('/api/Performance/gpu'),
-        this.optionalGet<AnyRecord>('/api/Performance/memory'),
-        this.optionalGet<AnyRecord>('/api/Performance/network'),
-        this.optionalGet<AnyRecord[]>('/api/Processes/'),
-        this.optionalGet<AnyRecord[]>('/api/Startup'),
-        this.optionalGet<AnyRecord[]>('/api/Services'),
-        this.optionalGet<AnyRecord[]>('/api/Users'),  this.optionalGet<AppHistoryApiResponse[]>(
-    '/api/Performance/app-history'
+
+const [
+  performanceSummary,
+  cpu,
+  disks,
+  gpu,
+  memory,
+  network,
+  processes,
+  startupApps,
+  services,
+  users,
+  appHistory,
+] = await Promise.all([
+  // Performance
+  this.optionalGet<AnyRecord>('/api/PerformanceHeader'),
+  this.optionalGet<AnyRecord>('/api/Performance/cpu'),
+  this.optionalGet<AnyRecord[]>('/api/DiskPerformance'),
+  this.optionalGet<AnyRecord>('/api/GpuPerformance'),
+  this.optionalGet<AnyRecord>('/api/MemoryPerformance'),
+  this.optionalGet<AnyRecord>('/api/NetworkPerformance/wifi'),
+  this.optionalGet<AnyRecord[]>('/api/process-details'),
+  this.optionalGet<AnyRecord[]>('/api/Startup'),
+  this.optionalGet<AnyRecord[]>('/api/Services'),
+  this.optionalGet<AnyRecord[]>('/api/UsersPerformance'),
+  this.optionalGet<AppHistoryApiResponse[]>(
+    '/api/performance/app-history'
   ),
-      ]);
+]);
 
       const receivedAnyData = [
         performanceSummary,
@@ -322,8 +361,8 @@ private mapAppHistory(
       }
 
       if (services !== null) {
-        this.services = services.map((item) => this.mapService(item));
-      }
+          this.services = services.map((item) => this.mapService(item));
+        }
 
       if (users !== null) {
         this.users = users.map((item) => this.mapUser(item));
@@ -450,36 +489,84 @@ private mapAppHistory(
         (numberValue(memory?.totalMemoryGB) || 0) * 1024 ** 3;
     }
 
-    if (next.disk && disk) {
-      next.disk.activeTimePercentage = diskUsage;
-      next.disk.readBytesPerSec =
-        numberValue(disk.readSpeedKBps) * 1024;
-      next.disk.writeBytesPerSec =
-        numberValue(disk.writeSpeedKBps) * 1024;
-      next.disk.readHistory = Array.isArray(disk.transferRateHistory)
-        ? disk.transferRateHistory.map((point: AnyRecord) =>
-            numberValue(point.value)
-          )
-        : next.disk.readHistory;
-      next.disk.writeHistory = next.disk.writeHistory ?? [];
-    } else if (next.disk) {
-      next.disk.activeTimePercentage = diskUsage;
-    }
+ if (next.disk) {
+  if (disk) {
+    next.disk.diskName = disk.name ?? 'Unknown disk';
+    next.disk.modelName = disk.model ?? 'Unknown model';
+    next.disk.driveLetters = disk.driveLetters ?? [];
+    next.disk.diskType = disk.type ?? 'Unknown';
 
-    if (next.network && network) {
-      next.network.uploadBytesPerSec = sendKbps * 1024;
-      next.network.downloadBytesPerSec = receiveKbps * 1024;
-      next.network.sendHistory = Array.isArray(network.history)
-        ? network.history.map((point: AnyRecord) =>
-            numberValue(point.sendKbps)
-          )
-        : next.network.sendHistory;
-      next.network.receiveHistory = Array.isArray(network.history)
-        ? network.history.map((point: AnyRecord) =>
-            numberValue(point.receiveKbps)
-          )
-        : next.network.receiveHistory;
-    }
+    next.disk.activeTimePercentage = numberValue(disk.activeTimePercent);
+    next.disk.responseTimeMs = numberValue(disk.averageResponseTimeMs);
+
+    next.disk.capacityBytes =
+      numberValue(disk.capacityGB) * 1024 ** 3;
+
+    next.disk.formattedBytes =
+      numberValue(disk.formattedGB) * 1024 ** 3;
+
+    next.disk.systemDisk = Boolean(disk.isSystemDisk);
+    next.disk.pageFile = Boolean(disk.hasPageFile);
+
+    next.disk.readBytesPerSec =
+      numberValue(disk.readSpeedKBps) * 1024;
+
+    next.disk.writeBytesPerSec =
+      numberValue(disk.writeSpeedKBps) * 1024;
+
+    next.disk.readHistory = Array.isArray(disk.transferRateHistory)
+      ? disk.transferRateHistory.map((point: AnyRecord) =>
+          numberValue(point.value)
+        )
+      : [];
+
+    next.disk.writeHistory = [];
+
+  } else {
+    // No live disk response. Do not display mock disk identity.
+    next.disk.diskName = 'Unavailable';
+    next.disk.modelName = 'Unavailable';
+    next.disk.driveLetters = [];
+  }
+}
+
+   if (next.network) {
+  if (network) {
+    next.network.adapterName = network.adapterName ?? 'Unknown adapter';
+    next.network.adapterModel = network.adapterModel ?? 'Unknown model';
+    next.network.ssid = network.ssid ?? 'Not connected';
+    next.network.connectionType = network.connectionType ?? 'Unknown';
+
+    next.network.ipv4Address = network.iPv4 ?? 'Unavailable';
+    next.network.ipv6Address = network.iPv6 ?? 'Unavailable';
+
+    next.network.signalStrengthPercentage =
+      numberValue(network.signalStrength);
+
+    next.network.uploadBytesPerSec = sendKbps * 1024;
+    next.network.downloadBytesPerSec = receiveKbps * 1024;
+
+    next.network.sendHistory = Array.isArray(network.history)
+      ? network.history.map((point: AnyRecord) =>
+          numberValue(point.sendKbps)
+        )
+      : [];
+
+    next.network.receiveHistory = Array.isArray(network.history)
+      ? network.history.map((point: AnyRecord) =>
+          numberValue(point.receiveKbps)
+        )
+      : [];
+
+  } else {
+    // No live network response. Do not display mock adapter identity.
+    next.network.adapterName = 'Unavailable';
+    next.network.adapterModel = 'Unavailable';
+    next.network.ssid = 'Unavailable';
+    next.network.ipv4Address = 'Unavailable';
+    next.network.ipv6Address = 'Unavailable';
+  }
+}
 
     if (next.gpu && gpu) {
       next.gpu.utilizationPercentage = gpuUsage;
@@ -624,46 +711,42 @@ usageMB: memoryKB / 1024,
     );
   }
 
-  // TODO: The supplied backend API documentation does not include process
-  // termination or process-priority update endpoints.
-  public killProcess(_pid: number): boolean {
-    console.warn('[Telemetry] TODO: Process termination API is not available.');
-    return false;
-  }
+public async killProcess(pid: number): Promise<void> {
+  await this.post(`/api/processes/${pid}/end`);
 
-  public setProcessPriority(
-    _pid: number,
-    _priority: ProcessDto['priority']
-  ): void {
-    console.warn('[Telemetry] TODO: Process priority API is not available.');
-  }
+  await this.refreshProcesses();
+}
 
-  // TODO: The supplied backend API documentation does not include service
-  // start, stop, restart, or startup-type update endpoints.
-  public startService(_serviceName: string): void {
-    console.warn('[Telemetry] TODO: Start service API is not available.');
-  }
 
-  public stopService(_serviceName: string): void {
-    console.warn('[Telemetry] TODO: Stop service API is not available.');
-  }
 
-  public restartService(_serviceName: string): void {
-    console.warn('[Telemetry] TODO: Restart service API is not available.');
-  }
+public async startService(serviceName: string): Promise<void> {
+  await this.post(`/api/Services/${encodeURIComponent(serviceName)}/start`);
+  await this.refresh();
+}
 
-  public updateServiceStartupType(
-    _serviceName: string,
-    _startupType: ServiceDto['startupType']
-  ): void {
-    console.warn('[Telemetry] TODO: Service startup update API is not available.');
-  }
+public async stopService(serviceName: string): Promise<void> {
+  await this.post(`/api/Services/${encodeURIComponent(serviceName)}/stop`);
+  await this.refresh();
+}
 
-  // TODO: The supplied backend API documentation does not include a
-  // startup-app enable/disable endpoint.
-  public toggleStartupApp(_id: string): void {
-    console.warn('[Telemetry] TODO: Startup app update API is not available.');
-  }
+public async restartService(serviceName: string): Promise<void> {
+  await this.post(`/api/Services/${encodeURIComponent(serviceName)}/restart`);
+  await this.refresh();
+}
+
+public async toggleStartupApp(
+  app: StartupAppDto,
+  enabled: boolean
+): Promise<void> {
+  await this.post('/api/startup/state', {
+    id: app.id,
+    startupType: app.startupType,
+    location: app.location,
+    enabled,
+  });
+
+  await this.refresh();
+}
 }
 
 export const telemetryService = new TelemetryService();

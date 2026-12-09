@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Cpu,
@@ -27,19 +27,22 @@ import {
   getUtilizationColor,
 } from '../../utils/formatters';
 import { telemetryService } from '../../services/telemetryService';
-import { jarvisAudio } from '../../utils/audio';
 
 interface ProcessDetailDrawerProps {
   process: ProcessDto | null;
   onClose: () => void;
-  onKillProcess: (pid: number) => void;
+  onKillProcess: (pid: number) => Promise<void>;
 }
 
-export const ProcessDetailDrawer: React.FC<ProcessDetailDrawerProps> = ({
+export const ProcessDetailDrawer: React.FC<ProcessDetailDrawerProps> = (
+  
+  {
   process,
   onClose,
   onKillProcess,
 }) => {
+  const [isKilling, setIsKilling] = useState(false);
+const [actionError, setActionError] = useState<string | null>(null);
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (process && e.key === 'Escape') {
@@ -65,18 +68,34 @@ export const ProcessDetailDrawer: React.FC<ProcessDetailDrawerProps> = ({
     'Low',
   ];
 
-  const handlePriorityChange = (p: ProcessPriority) => {
-    telemetryService.setProcessPriority(process.processId, p);
-    jarvisAudio.playClick();
-  };
 
-  const handleKill = () => {
-    jarvisAudio.playWarning();
-    if (confirm(`Terminate process "${process.processName}" (PID ${process.processId})?`)) {
-      onKillProcess(process.processId);
-      onClose();
-    }
-  };
+ const handleKill = async () => {
+  if (isKilling) return;
+
+  if (
+    !confirm(
+      `Terminate process "${process.processName}" (PID ${process.processId})?`
+    )
+  ) {
+    return;
+  }
+
+  setIsKilling(true);
+  setActionError(null);
+
+  try {
+    await onKillProcess(process.processId);
+    onClose();
+  } catch (error) {
+    setActionError(
+      error instanceof Error
+        ? error.message
+        : 'Unable to terminate process.'
+    );
+  } finally {
+    setIsKilling(false);
+  }
+};
 
   return (
     <div
@@ -114,7 +133,6 @@ export const ProcessDetailDrawer: React.FC<ProcessDetailDrawerProps> = ({
 
           <button
             onClick={() => {
-              jarvisAudio.playClick();
               onClose();
             }}
             className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-hud-cyan"
@@ -179,22 +197,26 @@ export const ProcessDetailDrawer: React.FC<ProcessDetailDrawerProps> = ({
     
       
         </div>
-
+{actionError && (
+  <div className="mx-6 mb-2 p-3 text-sm text-red-400 bg-red-950/30 border border-red-500/30">
+    {actionError}
+  </div>
+)}
         {/* Drawer Action Footer */}
         <div className="p-4 border-t border-hud-border/70 bg-[#070B12]/80 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={handleKill}
-            className="flex items-center gap-2 px-4 py-2 bg-hud-crimson/15 hover:bg-hud-crimson text-hud-crimson hover:text-white border border-hud-crimson/50 text-xs font-semibold uppercase tracking-wider transition-all focus:outline-none focus:ring-2 focus:ring-hud-crimson"
-          >
-            <XCircle size={15} />
-            End Task / Terminate PID
-          </button>
+        <button
+  type="button"
+  disabled={isKilling}
+  onClick={handleKill}
+  className="flex items-center gap-2 px-4 py-2 bg-hud-crimson/15 hover:bg-hud-crimson text-hud-crimson hover:text-white border border-hud-crimson/50 text-xs font-semibold uppercase tracking-wider transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+>
+  <XCircle size={15} />
+  {isKilling ? 'Terminating...' : 'End Task / Terminate PID'}
+</button>
 
           <button
             type="button"
             onClick={() => {
-              jarvisAudio.playClick();
               onClose();
             }}
             className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors"

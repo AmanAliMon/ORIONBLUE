@@ -16,7 +16,6 @@ import { ServicesView } from './components/services/ServicesView';
 import { ProcessDetailDrawer } from './components/processes/ProcessDetailDrawer';
 import { ShortcutsOverlay } from './components/common/ShortcutsOverlay';
 import { EmptyState, ErrorState } from './components/common/EmptyState';
-import { jarvisAudio } from './utils/audio';
 
 export const App: React.FC = () => {
   const [currentSection, setCurrentSection] = useState<SectionType>('dashboard');
@@ -67,7 +66,6 @@ export const App: React.FC = () => {
         } else if (isShortcutsOpen) {
           setIsShortcutsOpen(false);
         } else if (currentSection !== 'dashboard') {
-          jarvisAudio.playNavigate();
           setCurrentSection('dashboard');
           setSearchQuery('');
         }
@@ -75,29 +73,21 @@ export const App: React.FC = () => {
         e.preventDefault();
         setIsShortcutsOpen((prev) => !prev);
       } else if (e.key === '1') {
-        jarvisAudio.playNavigate();
         setCurrentSection('dashboard');
       } else if (e.key === '2') {
-        jarvisAudio.playNavigate();
         setCurrentSection('processes');
       } else if (e.key === '3') {
-        jarvisAudio.playNavigate();
         setCurrentSection('performance');
       } else if (e.key === '4') {
-        jarvisAudio.playNavigate();
         setCurrentSection('app-history');
       } else if (e.key === '5') {
-        jarvisAudio.playNavigate();
         setCurrentSection('startup-apps');
       } else if (e.key === '6') {
-        jarvisAudio.playNavigate();
         setCurrentSection('users');
       } else if (e.key === '7') {
-        jarvisAudio.playNavigate();
         setCurrentSection('services');
       }
       // else if (e.key === '8') {
-      //   jarvisAudio.playNavigate();
       //   setCurrentSection('details');
       // }
        else if (e.key === '/') {
@@ -118,7 +108,6 @@ export const App: React.FC = () => {
   const handleToggleAudio = () => {
     const next = !audioEnabled;
     setAudioEnabled(next);
-    jarvisAudio.enabled = next;
   };
 
   const handleSimulationModeChange = (mode: SimulationMode) => {
@@ -126,7 +115,7 @@ export const App: React.FC = () => {
     telemetryService.setSimulationMode(mode);
   };
 
-  const handleKillProcess = (pid: number) => {
+const handleKillProcess = async (pid: number): Promise<void> => {
     telemetryService.killProcess(pid);
     if (selectedProcess?.processId === pid) {
       setSelectedProcess(null);
@@ -135,7 +124,6 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-canvas text-hud-text hud-grid-pattern flex flex-col font-sans selection:bg-hud-cyan/30">
-      {/* Top HUD Navigation Bar */}
       <HudHeader
         currentSection={currentSection}
         onNavigate={(sec) => {
@@ -147,7 +135,6 @@ export const App: React.FC = () => {
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 lg:p-8">
-        {/* Error State Banner */}
         {error ? (
           <ErrorState
             message={error}
@@ -159,7 +146,6 @@ export const App: React.FC = () => {
             <div className="h-28 w-full bg-card/60 animate-pulse border border-hud-border/40" />
           </div>
         ) : (
-          /* Normal / Empty / Unavailable Metrics Views */
           <>
             {currentSection === 'dashboard' && (
               <MainDashboard
@@ -239,32 +225,12 @@ export const App: React.FC = () => {
                 ) : (
                   <UsersView
                     users={telemetry.users}
-                    processes={telemetry.processes}
                     searchQuery={searchQuery}
-                    onSelectProcess={(proc) => setSelectedProcess(proc)}
-                  />
+        />
                 )}
               </>
             )}
 
-            {/* {currentSection === 'details' && (
-              <>
-                {telemetry.processes.length === 0 ? (
-                  <EmptyState
-                    title="No Process Descriptors"
-                    description="Zero technical process descriptors found."
-                    onAction={() => telemetryService.retryConnection()}
-                  />
-                ) : (
-                  <DetailsView
-                    processes={telemetry.processes}
-                    searchQuery={searchQuery}
-                    onSelectProcess={(proc) => setSelectedProcess(proc)}
-                    onKillProcess={handleKillProcess}
-                  />
-                )}
-              </>
-            )} */}
 
             {currentSection === 'services' && (
               <>
@@ -286,21 +252,17 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Process Deep Inspection Drawer */}
       <ProcessDetailDrawer
         process={selectedProcess}
         onClose={() => setSelectedProcess(null)}
         onKillProcess={handleKillProcess}
       />
 
-      {/* Global Shortcut & Preferences Modal */}
-      {/* Keyboard Shortcuts Overlay */}
       <ShortcutsOverlay
         isOpen={isShortcutsOpen}
         onClose={() => setIsShortcutsOpen(false)}
       />
 
-      {/* Bottom HUD Tactical Bar */}
       <footer className="w-full border-t border-hud-border/40 bg-[#070B12]/90 py-2.5 px-4 lg:px-8 text-[11  px] font-mono text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-3">

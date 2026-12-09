@@ -1,29 +1,102 @@
+
 import React, { useState } from 'react';
+import {  Cpu,  Layers,  HardDrive,  Wifi,} from 'lucide-react';
+
 import {
-  Cpu,
-  Layers,
-  HardDrive,
-  Wifi,
-  Activity,
-} from 'lucide-react';
-import { PerformanceResource, SystemPerformanceDto } from '../../types';
+  PerformanceResource,
+  SystemPerformanceDto,
+} from '../../types';
+
 import { LiveLineChart } from '../charts/LiveLineChart';
+
 import {
   formatBytes,
   formatSpeed,
   formatPercentage,
   formatUptime,
 } from '../../utils/formatters';
-import { jarvisAudio } from '../../utils/audio';
+
 
 interface PerformanceViewProps {
   performance: SystemPerformanceDto;
 }
 
-export const PerformanceView: React.FC<PerformanceViewProps> = ({ performance }) => {
-  const [selectedResource, setSelectedResource] = useState<PerformanceResource>('cpu');
+type CpuHardwareInfo = {
+  processorName?: string;
+  modelName?: string;
+  l2CacheKB?: number;
+  l3CacheKB?: number;
+};
 
-  const { cpu, memory, disk, network, gpu } = performance;
+type DiskHardwareInfo = {
+  model?: string;
+  type?: string;
+  name?: string;
+};
+
+type NetworkHardwareInfo = {
+  adapterModel?: string;
+  iPv4?: string;
+  iPv6?: string;
+  ssid?: string;
+};
+
+const Metric: React.FC<{ label: string; value: React.ReactNode }> = ({
+  label,
+  value,
+}) => (
+  <div className="p-3 hud-chamfer-sm">
+    <div className="text-[10px] uppercase text-slate-400">{label}</div>
+    <div className="text-sm font-bold font-telemetry text-slate-200 mt-1 break-words">
+      {value}
+    </div>
+  </div>
+);
+
+export const PerformanceView: React.FC<PerformanceViewProps> = ({
+  performance,
+}) => {
+  const [selectedResource, setSelectedResource] =
+    useState<PerformanceResource>('cpu');
+
+  const { cpu, memory, disk, network } = performance;
+
+  const cpuInfo = cpu as typeof cpu & CpuHardwareInfo;
+  const diskInfo = disk as typeof disk & DiskHardwareInfo;
+  const networkInfo = network as typeof network & NetworkHardwareInfo;
+
+  const cpuName =
+    cpuInfo.processorName ||
+    cpuInfo.modelName ||
+    'CPU model unavailable';
+
+  const diskName =
+    diskInfo.model ||
+    disk.modelName ||
+    diskInfo.name ||
+    'Disk model unavailable';
+
+  const diskType = diskInfo.type || 'Type not reported';
+
+  const networkName =
+    networkInfo.adapterModel ||
+    network.adapterName ||
+    'Adapter model unavailable';
+
+  const memoryPercentage =
+    memory.totalBytes > 0
+      ? (memory.usedBytes / memory.totalBytes) * 100
+      : 0;
+
+  const cacheL2 =
+    cpuInfo.l2CacheKB !== undefined
+      ? `${cpuInfo.l2CacheKB} KB`
+      : `${cpu.l2CacheMB} MB`;
+
+  const cacheL3 =
+    cpuInfo.l3CacheKB !== undefined
+      ? `${cpuInfo.l3CacheKB} KB`
+      : `${cpu.l3CacheMB} MB`;
 
   const resourceCards = [
     {
@@ -39,16 +112,18 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({ performance })
       id: 'memory' as PerformanceResource,
       label: 'Memory',
       sublabel: `${formatBytes(memory.usedBytes)} / ${formatBytes(memory.totalBytes)}`,
-      value: formatPercentage((memory.usedBytes / memory.totalBytes) * 100),
+      value: formatPercentage(memoryPercentage),
       icon: <Layers size={18} className="text-hud-emerald" />,
       color: '#10B981',
       graphData: memory.history,
     },
     {
       id: 'disk' as PerformanceResource,
-      label: 'Disk (NVMe)',
-      sublabel: `Active: ${formatPercentage(disk.activeTimePercentage)}`,
-      value: formatSpeed(disk.readBytesPerSec + disk.writeBytesPerSec),
+      label: 'Disk',
+      sublabel: `${diskType} / Active: ${formatPercentage(disk.activeTimePercentage)}`,
+      value: formatSpeed(
+        disk.readBytesPerSec + disk.writeBytesPerSec
+      ),
       icon: <HardDrive size={18} className="text-hud-amber" />,
       color: '#F59E0B',
       graphData: disk.readHistory,
@@ -56,40 +131,33 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({ performance })
     {
       id: 'network' as PerformanceResource,
       label: 'Network',
-      sublabel: `↓ ${formatSpeed(network.downloadBytesPerSec)}`,
-      value: formatSpeed(network.downloadBytesPerSec + network.uploadBytesPerSec),
+      sublabel: network.adapterName,
+      value: formatSpeed(
+        network.downloadBytesPerSec + network.uploadBytesPerSec
+      ),
       icon: <Wifi size={18} className="text-sky-400" />,
       color: '#38BDF8',
       graphData: network.receiveHistory,
-    },
-    {
-      id: 'gpu' as PerformanceResource,
-      label: 'GPU Engine',
-      sublabel: `${gpu.temperatureC}°C • VRAM: ${formatBytes(gpu.dedicatedMemoryUsedBytes)}`,
-      value: formatPercentage(gpu.utilizationPercentage),
-      icon: <Activity size={18} className="text-violet-400" />,
-      color: '#A78BFA',
-      graphData: gpu.history,
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Top 5 Resource Selector Cards Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {resourceCards.map((rc) => {
           const isSelected = selectedResource === rc.id;
+
           return (
             <button
               key={rc.id}
               type="button"
               onClick={() => {
-                jarvisAudio.playClick();
                 setSelectedResource(rc.id);
               }}
-              className={`p-3.5  hud-chamfer-sm text-left transition-all duration-150 flex flex-col justify-between relative overflow-hidden focus:outline-none focus:ring-2 focus:ring-hud-cyan ${
+              className={`p-3.5 hud-chamfer-sm text-left transition-all duration-150 flex flex-col justify-between relative overflow-hidden focus:outline-none focus:ring-2 focus:ring-hud-cyan ${
                 isSelected
-                  ? 'bg-card border-hud-cyan '
+                  ? 'bg-card border-hud-cyan'
                   : 'bg-card/70 border-hud-border/60 hover:border-hud-border hover:bg-card'
               }`}
             >
@@ -105,10 +173,12 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({ performance })
                   <div className="p-1 bg-[#070B12] border border-slate-800">
                     {rc.icon}
                   </div>
+
                   <span className="text-xs font-bold text-white font-hud uppercase">
                     {rc.label}
                   </span>
                 </div>
+
                 <span
                   className="text-xs font-bold font-telemetry"
                   style={{ color: rc.color }}
@@ -117,7 +187,6 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({ performance })
                 </span>
               </div>
 
-              {/* Sparkline preview */}
               <div className="my-1.5 opacity-80">
                 <LiveLineChart
                   data={rc.graphData}
@@ -127,7 +196,7 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({ performance })
                 />
               </div>
 
-              <div className="text-[10px] font-mono  truncate mt-1">
+              <div className="text-[10px] font-mono truncate mt-1 text-slate-400">
                 {rc.sublabel}
               </div>
             </button>
@@ -135,433 +204,382 @@ export const PerformanceView: React.FC<PerformanceViewProps> = ({ performance })
         })}
       </div>
 
-      {/* Selected Resource Detailed Telemetry View */}
-      <div className="hud-card p-6 border border-hud-border/80 bg-card">
-        {selectedResource === 'cpu' && (
-          <div className="space-y-6">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-hud-cyan text-xs font-mono font-bold uppercase tracking-widest">
-                  <Cpu size={15} />
-                  CENTRAL PROCESSING UNIT TELEMETRY
-                </div>
-                <h3 className="text-xl md:text-2xl font-bold font-hud text-white mt-1">
-                  13th Gen Intel(R) Core(TM) i9-13900K @ {cpu.clockSpeedGHz} GHz
-                </h3>
+      {selectedResource === 'cpu' && (
+        <div className="hud-card p-6 border border-hud-border/80 bg-card space-y-6">
+
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-hud-cyan text-xs font-mono font-bold uppercase tracking-widest">
+                <Cpu size={15} />
+                Central Processing Unit
               </div>
-              <div className="flex items-center gap-3 font-telemetry p-3 mt-3 ">
-                <div className="text-center px-2">
-                  <div className="text-[10px] font-mono">UTILIZATION</div>
-                  <div className="text-2xl font-bold text-hud-cyan">
-                    {formatPercentage(cpu.utilizationPercentage)}
-                  </div>
-                </div>
-                <div className="w-px h-8 bg-white" />
-                <div className="text-center px-2">
-                  <div className="text-[10px] font-mono">FREQUENCY</div>
-                  <div className="text-lg font-bold text-white">
-                    {cpu.clockSpeedGHz} GHz
-                  </div>
-                </div>
-              </div>
+
+              <h3 className="text-xl md:text-2xl font-bold font-hud text-white mt-2">
+                {cpuName}
+              </h3>
             </div>
 
-            {/* Live Chart */}
-            <LiveLineChart
-              data={cpu.history}
-              height={180}
-              color="#00E5FF"
-              label="CPU Utilization History (60 Seconds)"
-              currentValue={formatPercentage(cpu.utilizationPercentage)}
-              unit="%"
-              minVal={0}
-              maxVal={100}
-            />
-
-            {/* Technical Subsystem Metrics */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono pt-4 border-t ">
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Base Clock Speed</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {cpu.baseSpeedGHz} GHz
+            <div className="flex items-center gap-3 font-telemetry p-3">
+              <div className="text-center px-2">
+                <div className="text-[10px] font-mono">UTILIZATION</div>
+                <div className="text-2xl font-bold text-hud-cyan">
+                  {formatPercentage(cpu.utilizationPercentage)}
                 </div>
               </div>
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Sockets / Cores / Threads</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {cpu.sockets} / {cpu.cores} / {cpu.logicalProcessors}
-                </div>
-              </div>
+              <div className="w-px h-8 bg-white/20" />
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Virtualization</div>
-                <div className="text-sm font-bold font-telemetry text-hud-emerald mt-0.5">
-                  {cpu.virtualization ? 'Enabled (VT-x / AMD-V)' : 'Disabled'}
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">System Uptime</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {formatUptime(cpu.uptimeSeconds)}
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">L1 / L2 / L3 Caches</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {cpu.l1CacheKB} KB / {cpu.l2CacheMB} MB / {cpu.l3CacheMB} MB
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Processes</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {cpu.processesCount}
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Active Threads</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {cpu.threadsCount}
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Kernel Handles</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {cpu.handlesCount.toLocaleString()}
+              <div className="text-center px-2">
+                <div className="text-[10px] font-mono">FREQUENCY</div>
+                <div className="text-lg font-bold text-white">
+                  {cpu.clockSpeedGHz} GHz
                 </div>
               </div>
             </div>
           </div>
-        )}
 
-        {selectedResource === 'memory' && (
-          <div className="space-y-6">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-hud-emerald text-xs font-mono font-bold uppercase tracking-widest">
-                  <Layers size={15} />
-                  RANDOM ACCESS MEMORY SUBSYSTEM
-                </div>
-                <h3 className="text-xl md:text-2xl font-bold font-hud text-white mt-1">
-                  64.0 GB {memory.formFactor} @ {memory.speedMHz} MT/s
-                </h3>
-              </div>
-              <div className="flex items-center gap-3 font-telemetry  p-3 mt-3">
-                <div className="text-center px-2">
-                  <div className="text-[10px]  font-mono">IN USE</div>
-                  <div className="text-2xl font-bold text-hud-emerald">
-                    {formatBytes(memory.usedBytes)}
-                  </div>
-                </div>
-                <div className="w-px h-8 bg-slate-800" />
-                <div className="text-center px-2">
-                  <div className="text-[10px]  font-mono">AVAILABLE</div>
-                  <div className="text-lg font-bold text-white">
-                    {formatBytes(memory.availableBytes)}
-                  </div>
-                </div>
-              </div>
-            </div>
+          <LiveLineChart
+            data={cpu.history}
+            height={180}
+            color="#00E5FF"
+            label="CPU Utilization History"
+            currentValue={formatPercentage(cpu.utilizationPercentage)}
+            unit="%"
+            minVal={0}
+            maxVal={100}
+          />
 
-            {/* Live Chart */}
-            <LiveLineChart
-              data={memory.history}
-              height={180}
-              color="#10B981"
-              label="Memory Usage Percentage (60 Seconds)"
-              currentValue={formatPercentage((memory.usedBytes / memory.totalBytes) * 100)}
-              unit="%"
-              minVal={0}
-              maxVal={100}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono pt-4 border-t border-slate-800">
+            <Metric label="Base Clock Speed" value={`${cpu.baseSpeedGHz} GHz`} />
+
+            <Metric
+              label="Sockets / Cores / Threads"
+              value={`${cpu.sockets} / ${cpu.cores} / ${cpu.logicalProcessors}`}
             />
 
-            {/* Technical Subsystem Metrics */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono pt-4 border-t border-slate-800">
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Total Installed</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {formatBytes(memory.totalBytes)}
+            <Metric
+              label="Virtualization"
+              value={cpu.virtualization ? 'Enabled' : 'Disabled'}
+            />
+
+            <Metric
+              label="System Uptime"
+              value={formatUptime(cpu.uptimeSeconds)}
+            />
+
+            <Metric
+              label="L1 / L2 / L3 Cache"
+              value={`${cpu.l1CacheKB} KB / ${cacheL2} / ${cacheL3}`}
+            />
+
+            <Metric label="Processes" value={cpu.processesCount} />
+
+            <Metric label="Active Threads" value={cpu.threadsCount} />
+
+            <Metric
+              label="Kernel Handles"
+              value={cpu.handlesCount.toLocaleString()}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* MEMORY */}
+      {selectedResource === 'memory' && (
+        <div className="hud-card p-6 border border-hud-border/80 bg-card space-y-6">
+
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-hud-emerald text-xs font-mono font-bold uppercase tracking-widest">
+                <Layers size={15} />
+                Random Access Memory
+              </div>
+
+              <h3 className="text-xl md:text-2xl font-bold font-hud text-white mt-2">
+                {formatBytes(memory.totalBytes)} Installed Memory
+              </h3>
+            </div>
+
+            <div className="flex items-center gap-3 font-telemetry p-3">
+              <div className="text-center px-2">
+                <div className="text-[10px] font-mono">IN USE</div>
+                <div className="text-2xl font-bold text-hud-emerald">
+                  {formatBytes(memory.usedBytes)}
                 </div>
               </div>
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Standby & Cached</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {formatBytes(memory.cachedBytes)}
-                </div>
-              </div>
+              <div className="w-px h-8 bg-slate-800" />
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Committed / Limit</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {formatBytes(memory.committedBytes)} / {formatBytes(memory.commitLimitBytes)}
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Paged / Non-Paged Pool</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {formatBytes(memory.pagedPoolBytes)} / {formatBytes(memory.nonPagedPoolBytes)}
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Memory Bus Speed</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {memory.speedMHz} MT/s
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Slots Used</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {memory.slotsUsed}
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Hardware Reserved</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {formatBytes(memory.hardwareReservedBytes)}
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Memory Form Factor</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {memory.formFactor}
+              <div className="text-center px-2">
+                <div className="text-[10px] font-mono">AVAILABLE</div>
+                <div className="text-lg font-bold text-white">
+                  {formatBytes(memory.availableBytes)}
                 </div>
               </div>
             </div>
           </div>
-        )}
 
-        {selectedResource === 'disk' && (
-          <div className="space-y-6">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-hud-amber text-xs font-mono font-bold uppercase tracking-widest">
-                  <HardDrive size={15} />
-                  NVME PCIE 4.0 STORAGE SUBSYSTEM
-                </div>
-                <h3 className="text-xl md:text-2xl font-bold font-hud text-white mt-1">
-                  {disk.modelName}
-                </h3>
-              </div>
-              <div className="flex items-center gap-3 font-telemetry  p-3 mt-3">
-                <div className="text-center px-2">
-                  <div className="text-[10px]  font-mono">ACTIVE TIME</div>
-                  <div className="text-2xl font-bold text-hud-amber">
-                    {formatPercentage(disk.activeTimePercentage)}
-                  </div>
-                </div>
-                <div className="w-px h-8 bg-slate-800" />
-                <div className="text-center px-2">
-                  <div className="text-[10px]  font-mono">RESPONSE TIME</div>
-                  <div className="text-lg font-bold text-white">
-                    {disk.responseTimeMs} ms
-                  </div>
-                </div>
-              </div>
-            </div>
+          <LiveLineChart
+            data={memory.history}
+            height={180}
+            color="#10B981"
+            label="Memory Usage"
+            currentValue={formatPercentage(memoryPercentage)}
+            unit="%"
+            minVal={0}
+            maxVal={100}
+          />
 
-            {/* Dual Read & Write Chart */}
-            <LiveLineChart
-              data={disk.readHistory}
-              secondaryData={disk.writeHistory}
-              height={180}
-              color="#F59E0B"
-              secondaryColor="#38BDF8"
-              label="Disk Read Throughput"
-              secondaryLabel="Disk Write Throughput"
-              currentValue={formatSpeed(disk.readBytesPerSec)}
-              secondaryCurrentValue={formatSpeed(disk.writeBytesPerSec)}
-              unit="MB/s"
-              autoScale={true}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono pt-4 border-t border-slate-800">
+            <Metric
+              label="Total Installed"
+              value={formatBytes(memory.totalBytes)}
             />
 
-            {/* Technical Subsystem Metrics */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono pt-4 border-t border-slate-800">
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Disk Capacity</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {formatBytes(disk.capacityBytes)}
+            <Metric
+              label="Standby & Cached"
+              value={formatBytes(memory.cachedBytes)}
+            />
+
+            <Metric
+              label="Committed / Limit"
+              value={`${formatBytes(memory.committedBytes)} / ${formatBytes(memory.commitLimitBytes)}`}
+            />
+
+            <Metric
+              label="Paged / Non-Paged Pool"
+              value={`${formatBytes(memory.pagedPoolBytes)} / ${formatBytes(memory.nonPagedPoolBytes)}`}
+            />
+
+            <Metric
+              label="Memory Speed"
+              value={memory.speedMHz > 0 ? `${memory.speedMHz} MHz` : 'Not reported'}
+            />
+
+            <Metric
+              label="Memory Slots Used"
+              value={memory.slotsUsed}
+            />
+
+            <Metric
+              label="Hardware Reserved"
+              value={formatBytes(memory.hardwareReservedBytes)}
+            />
+
+            <Metric
+              label="Memory Form Factor"
+              value={
+                memory.formFactor && memory.formFactor !== 'Unknown'
+                  ? memory.formFactor
+                  : 'Not reported'
+              }
+            />
+
+          </div>
+
+          {/*
+            API enhancement required:
+            Return memory manufacturer, part number, module capacity,
+            configured speed and physical slot information.
+          */}
+        </div>
+      )}
+
+      {selectedResource === 'disk' && (
+        <div className="hud-card p-6 border border-hud-border/80 bg-card space-y-6">
+
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-hud-amber text-xs font-mono font-bold uppercase tracking-widest">
+                <HardDrive size={15} />
+                Storage Subsystem
+              </div>
+
+              <h3 className="text-xl md:text-2xl font-bold font-hud text-white mt-2">
+                {diskName}
+              </h3>
+
+            </div>
+
+            <div className="flex items-center gap-3 font-telemetry p-3">
+              <div className="text-center px-2">
+                <div className="text-[10px] font-mono">ACTIVE TIME</div>
+                <div className="text-2xl font-bold text-hud-amber">
+                  {formatPercentage(disk.activeTimePercentage)}
                 </div>
               </div>
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Formatted Capacity</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {formatBytes(disk.formattedBytes)}
-                </div>
-              </div>
+              <div className="w-px h-8 bg-slate-800" />
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">System Boot Disk</div>
-                <div className="text-sm font-bold font-telemetry text-hud-emerald mt-0.5">
-                  {disk.systemDisk ? 'Yes (GPT / UEFI Boot)' : 'No'}
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Page File Present</div>
-                <div className="text-sm font-bold font-telemetry text-hud-cyan mt-0.5">
-                  {disk.pageFile ? 'Yes (Managed)' : 'No'}
+              <div className="text-center px-2">
+                <div className="text-[10px] font-mono">RESPONSE TIME</div>
+                <div className="text-lg font-bold text-white">
+                  {disk.responseTimeMs} ms
                 </div>
               </div>
             </div>
           </div>
-        )}
 
-        {selectedResource === 'network' && (
-          <div className="space-y-6">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-sky-400 text-xs font-mono font-bold uppercase tracking-widest">
-                  <Wifi size={15} />
-                  NETWORK ADAPTER TELEMETRY
-                </div>
-                <h3 className="text-xl md:text-2xl font-bold font-hud text-white mt-1">
-                  {network.adapterName} ({network.connectionType})
-                </h3>
-              </div>
-              <div className="flex items-center gap-3 font-telemetry  p-3 mt-3">
-                <div className="text-center px-2">
-                  <div className="text-[10px]  font-mono">RECEIVE (DOWN)</div>
-                  <div className="text-xl font-bold text-sky-400">
-                    {formatSpeed(network.downloadBytesPerSec)}
-                  </div>
-                </div>
-                <div className="w-px h-8 bg-slate-800" />
-                <div className="text-center px-2">
-                  <div className="text-[10px]  font-mono">SEND (UP)</div>
-                  <div className="text-xl font-bold text-hud-emerald">
-                    {formatSpeed(network.uploadBytesPerSec)}
-                  </div>
-                </div>
-              </div>
-            </div>
+          <LiveLineChart
+            data={disk.readHistory}
+            secondaryData={disk.writeHistory}
+            height={180}
+            color="#F59E0B"
+            secondaryColor="#38BDF8"
+            label="Disk Read Throughput"
+            secondaryLabel="Disk Write Throughput"
+            currentValue={formatSpeed(disk.readBytesPerSec)}
+            secondaryCurrentValue={formatSpeed(disk.writeBytesPerSec)}
+            autoScale
+          />
 
-            {/* Dual Download / Upload Line Chart */}
-            <LiveLineChart
-              data={network.receiveHistory}
-              secondaryData={network.sendHistory}
-              height={180}
-              color="#38BDF8"
-              secondaryColor="#10B981"
-              label="Download Throughput"
-              secondaryLabel="Upload Throughput"
-              currentValue={formatSpeed(network.downloadBytesPerSec)}
-              secondaryCurrentValue={formatSpeed(network.uploadBytesPerSec)}
-              unit="KB/s"
-              autoScale={true}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono pt-4 border-t border-slate-800">
+            <Metric
+              label="Disk Capacity"
+              value={formatBytes(disk.capacityBytes)}
             />
 
-            {/* Technical Subsystem Metrics */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono pt-4 border-t border-slate-800">
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">IPv4 Address</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {network.ipv4Address}
+            <Metric
+              label="Formatted Capacity"
+              value={formatBytes(disk.formattedBytes)}
+            />
+
+            <Metric
+              label="System Boot Disk"
+              value={disk.systemDisk ? 'Yes' : 'No'}
+            />
+
+            <Metric
+              label="Page File Present"
+              value={disk.pageFile ? 'Yes' : 'No'}
+            />
+          </div>
+
+          {/*
+            API enhancement required:
+            For multiple disks, return a disk collection with model,
+            type, capacity, drive letters, interface and health status.
+          */}
+        </div>
+      )}
+
+      {/* NETWORK */}
+      {selectedResource === 'network' && (
+        <div className="hud-card p-6 border border-hud-border/80 bg-card space-y-6">
+
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-sky-400 text-xs font-mono font-bold uppercase tracking-widest">
+                <Wifi size={15} />
+                Network Adapter
+              </div>
+
+              <h3 className="text-xl md:text-2xl font-bold font-hud text-white mt-2">
+                {networkName}
+              </h3>
+
+              <p className="text-xs text-slate-400 mt-1">
+                {network.adapterName} / {network.connectionType}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 font-telemetry p-3">
+              <div className="text-center px-2">
+                <div className="text-[10px] font-mono">RECEIVE</div>
+                <div className="text-xl font-bold text-sky-400">
+                  {formatSpeed(network.downloadBytesPerSec)}
                 </div>
               </div>
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Link Speed</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {network.linkSpeedGbps} Gbps Full-Duplex
-                </div>
-              </div>
+              <div className="w-px h-8 bg-slate-800" />
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Signal Strength</div>
-                <div className="text-sm font-bold font-telemetry text-hud-emerald mt-0.5">
-                  {network.signalStrengthPercentage}% (Excellent)
-                </div>
-              </div>
-
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">DNS Resolver Nodes</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {network.dnsServers.join(', ')}
+              <div className="text-center px-2">
+                <div className="text-[10px] font-mono">SEND</div>
+                <div className="text-xl font-bold text-hud-emerald">
+                  {formatSpeed(network.uploadBytesPerSec)}
                 </div>
               </div>
             </div>
           </div>
-        )}
 
-        {selectedResource === 'gpu' && (
-          <div className="space-y-6">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-violet-400 text-xs font-mono font-bold uppercase tracking-widest">
-                  <Activity size={15} />
-                  GRAPHICS PROCESSING UNIT TELEMETRY
-                </div>
-                <h3 className="text-xl md:text-2xl font-bold font-hud text-white mt-1">
-                  {gpu.engineInfo}
-                </h3>
-              </div>
-              <div className="flex items-center gap-3 font-telemetry  p-3 mt-3">
-                <div className="text-center px-2">
-                  <div className="text-[10px]  font-mono">GPU LOAD</div>
-                  <div className="text-2xl font-bold text-violet-400">
-                    {formatPercentage(gpu.utilizationPercentage)}
-                  </div>
-                </div>
-              </div>
-            </div>
+          <LiveLineChart
+            data={network.receiveHistory}
+            secondaryData={network.sendHistory}
+            height={180}
+            color="#38BDF8"
+            secondaryColor="#10B981"
+            label="Download Throughput"
+            secondaryLabel="Upload Throughput"
+            currentValue={formatSpeed(network.downloadBytesPerSec)}
+            secondaryCurrentValue={formatSpeed(network.uploadBytesPerSec)}
+            autoScale
+          />
 
-            {/* Live GPU Chart */}
-            <LiveLineChart
-              data={gpu.history}
-              height={180}
-              color="#A78BFA"
-              label="GPU 3D Engine Utilization (60 Seconds)"
-              currentValue={formatPercentage(gpu.utilizationPercentage)}
-              unit="%"
-              minVal={0}
-              maxVal={100}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono pt-4 border-t border-slate-800">
+            <Metric
+              label="IPv4 Address"
+              value={
+                networkInfo.iPv4 ||
+                network.ipv4Address ||
+                'Not reported'
+              }
             />
 
-            {/* Technical Subsystem Metrics */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-mono pt-4 border-t border-slate-800">
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Dedicated Video RAM</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {formatBytes(gpu.dedicatedMemoryUsedBytes)} / {formatBytes(gpu.dedicatedMemoryTotalBytes)}
-                </div>
-              </div>
+            <Metric
+              label="IPv6 Address"
+              value={networkInfo.iPv6 || 'Not reported'}
+            />
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Shared System Memory</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  {formatBytes(gpu.sharedMemoryUsedBytes)} / {formatBytes(gpu.sharedMemoryTotalBytes)}
-                </div>
-              </div>
+            <Metric
+              label="Wi-Fi SSID"
+              value={networkInfo.ssid || 'Not reported'}
+            />
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Driver Version & Date</div>
-                <div className="text-sm font-bold font-telemetry text-slate-200 mt-0.5">
-                  v{gpu.driverVersion} ({gpu.driverDate})
-                </div>
-              </div>
+            <Metric
+              label="Signal Strength"
+              value={
+                network.signalStrengthPercentage !== undefined
+                  ? `${network.signalStrengthPercentage}%`
+                  : 'Not reported'
+              }
+            />
 
-              <div className="p-3  hud-chamfer-sm">
-                <div className="text-[10px]  uppercase">Graphics API Protocol</div>
-                <div className="text-sm font-bold font-telemetry text-hud-cyan mt-0.5">
-                  {gpu.directXVersion}
-                </div>
-              </div>
-            </div>
+            <Metric
+              label="Link Speed"
+              value={
+                network.linkSpeedGbps > 0
+                  ? `${network.linkSpeedGbps} Gbps`
+                  : 'Not reported'
+              }
+            />
+
+            <Metric
+              label="Connection Type"
+              value={network.connectionType || 'Not reported'}
+            />
+
+            <Metric
+              label="Adapter Name"
+              value={network.adapterName || 'Not reported'}
+            />
+
+            <Metric
+              label="DNS Servers"
+              value={
+                network.dnsServers?.length
+                  ? network.dnsServers.join(', ')
+                  : 'Not reported'
+              }
+            />
           </div>
-        )}
-      </div>
+
+          {/*
+            API enhancement required:
+            Return adapter MAC address, manufacturer, link speed,
+            gateway, DNS servers and connection state if available.
+          */}
+        </div>
+      )}
     </div>
   );
 };

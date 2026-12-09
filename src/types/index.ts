@@ -87,13 +87,14 @@ export interface MemoryTelemetry {
   pagedPoolBytes: number;
   nonPagedPoolBytes: number;
   speedMHz: number;
-  slotsUsed: string;
+  slotsUsed: string;compressedMemoryGB:number;
   formFactor: string;
   hardwareReservedBytes: number;
   history: number[];
 }
-
 export interface DiskTelemetry {
+  diskName: string;
+  driveLetters: string[];
   activeTimePercentage: number;
   responseTimeMs: number;
   readBytesPerSec: number;
@@ -102,7 +103,7 @@ export interface DiskTelemetry {
   formattedBytes: number;
   systemDisk: boolean;
   pageFile: boolean;
-  diskType: 'NVMe SSD' | 'SATA SSD' | 'HDD';
+  diskType: string;
   modelName: string;
   readHistory: number[];
   writeHistory: number[];
@@ -112,7 +113,9 @@ export interface NetworkTelemetry {
   downloadBytesPerSec: number;
   uploadBytesPerSec: number;
   adapterName: string;
-  connectionType: 'Wi-Fi 6E (802.11ax)' | 'Ethernet 2.5 Gbps';
+  adapterModel: string;
+  ssid: string;
+  connectionType: string;
   ipv4Address: string;
   ipv6Address: string;
   linkSpeedGbps: number;
@@ -145,12 +148,9 @@ export interface SystemPerformanceDto {
   gpu: GpuTelemetry;
 }
 
+
 export interface AppHistoryDto {
-  id: string;
   name: string;
-  icon: string | null;
-  tileUpdatesBytes:number;
-networkBytesTotal:number;
   cpuTime: string;
   cpuTimeSeconds: number;
 
@@ -162,10 +162,8 @@ networkBytesTotal:number;
 
   tileUpdates: string;
   tileUpdateBytes: number;
-
-  lastUsed: string;
-  historyPeriod: string;
 }
+
 export type StartupImpact = 'High' | 'Medium' | 'Low' | 'Not measured';
 
 export interface StartupAppDto {
@@ -174,23 +172,28 @@ export interface StartupAppDto {
   publisher: string | null;
   status: 'Enabled' | 'Disabled';
   startupImpact: StartupImpact | null;
-  commandLine: string | null;
-  icon: string | null;
-  registryLocation: string | null;
+  startupType: string;
+  command: string;
+  location: string;
 }
 
 export interface UserSessionDto {
-  userId: string;
-  userName: string;
-  avatar: string | null;
-  status: 'Active' | 'Disconnected';
-  processCount: number;
-  cpuPercentage: number;
-  memoryBytes: number;
-  diskBytesPerSec: number;
-  networkBytesPerSec: number;
+  username: string;
   sessionId: number;
-  clientName: string | null;
+  sessionStatus: string;
+  processCount: number;
+  cpu: number;
+  memoryUsageBytes: number;
+  memoryUsageMB: number;
+  diskReadMBps: number;
+  diskWriteMBps: number;
+  diskTotalMBps: number;
+  networkUploadBytesPerSecond: number;
+  networkDownloadBytesPerSecond: number;
+  networkMbps: number;
+  gpuUsagePercentage: number;
+  gpuEngines: string[];
+  processes: string[];
 }
 
 export type ServiceStatus = 'Running' | 'Stopped' | 'Paused' | 'Starting' | 'Stopping';
@@ -198,6 +201,7 @@ export type ServiceStartupType = 'Automatic' | 'Manual' | 'Disabled' | 'Automati
 
 export interface ServiceDto {
   serviceName: string;
+  pid:string;
   displayName: string;
   description: string | null;
   status: ServiceStatus;

@@ -21,7 +21,6 @@ import {
   getPowerLevelStyle,
   getUtilizationColor,
 } from '../../utils/formatters';
-import { jarvisAudio } from '../../utils/audio';
 
 interface ProcessesViewProps {
   processes: ProcessDto[];
@@ -30,7 +29,7 @@ interface ProcessesViewProps {
   onSelectProcess: (process: ProcessDto) => void;
 }
 
-type SortField = 'cpu' | 'memory' | 'name' | 'pid' | 'disk' | 'network' | 'gpu';
+type SortField = 'cpu' | 'memory' | 'name' | 'pid';
 type FilterStatus = 'all' | 'running' | 'suspended' | 'high_cpu' | 'high_memory';
 
 export const ProcessesView: React.FC<ProcessesViewProps> = ({
@@ -43,11 +42,9 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
   const [sortAsc, setSortAsc] = useState<boolean>(false);
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
 
-  // Filter and sort processes efficiently
   const filteredProcesses = useMemo(() => {
     let result = [...processes];
 
-    // Search query filter (matches process name or PID)
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       result = result.filter(
@@ -58,7 +55,6 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
       );
     }
 
-    // Status / resource usage filter
     if (statusFilter === 'running') {
       result = result.filter((p) => p.status === 'Running');
     } else if (statusFilter === 'suspended') {
@@ -69,7 +65,6 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
       result = result.filter((p) => (p.memoryBytes ?? 0) >= 1000000000); // >= 1GB
     }
 
-    // Sorting
     result.sort((a, b) => {
       let comparison = 0;
       switch (sortField) {
@@ -78,18 +73,6 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
           break;
         case 'memory':
           comparison = (b.memoryBytes ?? -1) - (a.memoryBytes ?? -1);
-          break;
-        case 'disk':
-          comparison = (b.totalBytesPerSecond ?? -1) - (a.totalBytesPerSecond ?? -1);
-          break;
-        case 'network': {
-          const netA = (a.downloadBytesPerSecond ?? 0) + (a.uploadBytesPerSecond ?? 0);
-          const netB = (b.downloadBytesPerSecond ?? 0) + (b.uploadBytesPerSecond ?? 0);
-          comparison = netB - netA;
-          break;
-        }
-        case 'gpu':
-          comparison = (b.gpuPercentage ?? -1) - (a.gpuPercentage ?? -1);
           break;
         case 'name':
           comparison = a.processName.localeCompare(b.processName);
@@ -105,7 +88,6 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
   }, [processes, searchQuery, sortField, sortAsc, statusFilter]);
 
   const handleSortChange = (field: SortField) => {
-    jarvisAudio.playClick();
     if (sortField === field) {
       setSortAsc(!sortAsc);
     } else {
@@ -116,7 +98,6 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Tactical Toolbar: Controls & Filters */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3.5 hud-chamfer border border-hud-border/70">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-mono text-slate-400 flex items-center gap-1.5 uppercase mr-1">
@@ -127,7 +108,6 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
             <button
               key={st}
               onClick={() => {
-                jarvisAudio.playClick();
                 setStatusFilter(st);
               }}
               className={`px-2.5 py-1 text-xs font-mono transition-all border ${
@@ -156,9 +136,6 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
             [
               { id: 'cpu', label: 'CPU' },
               { id: 'memory', label: 'RAM' },
-              { id: 'disk', label: 'Disk' },
-              { id: 'network', label: 'Net' },
-              { id: 'gpu', label: 'GPU' },
               { id: 'name', label: 'Name' },
               { id: 'pid', label: 'PID' },
             ] as const
@@ -181,18 +158,16 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
         </div>
       </div>
 
-      {/* Process Count Readout */}
       <div className="flex items-center justify-between text-xs font-mono text-slate-400 px-1">
         <span>
           Showing <span className="text-hud-cyan font-bold font-telemetry">{filteredProcesses.length}</span> of{' '}
           <span className="text-white font-telemetry">{processes.length}</span> process telemetry cards
         </span>
         <span className="text-[11px] text-slate-400 hidden sm:inline">
-          Tip: Click card or press [Enter] to inspect deep metrics & terminate PID
+          Tip: Click card to inspect deep metrics & terminate PID
         </span>
       </div>
 
-      {/* Responsive Process Card Grid (Strictly Cards, No Data Tables!) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
         {filteredProcesses.map((proc) => {
           const statusStyle = getStatusStyle(proc.status);
@@ -205,20 +180,17 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
               role="button"
               tabIndex={0}
               onClick={() => {
-                jarvisAudio.playNavigate();
                 onSelectProcess(proc);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  jarvisAudio.playNavigate();
                   onSelectProcess(proc);
                 }
               }}
               className="hud-card group p-4  cursor-pointer flex flex-col justify-between transition-all duration-150 hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-hud-cyan relative"
             >
               <div>
-                {/* Header: Icon, Name, PID, Status */}
                 <div className="p-3 flex items-start justify-between gap-2.5 mb-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <ProcessIcon
@@ -242,7 +214,6 @@ export const ProcessesView: React.FC<ProcessesViewProps> = ({
                       </div>
                     </div>
                   </div>
-
 <span
                     className={`px-2 mt-4 py-0.5 text-[10px] font-mono flex items-center gap-1.5 flex-shrink-0 `}
                   >

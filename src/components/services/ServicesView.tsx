@@ -1,25 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import {
-  Server,
-  Play,
-  Square,
-  RotateCw,
-  Sliders,
-  CheckCircle,
-  XCircle,
-  Clock,
-  Shield,
-  FileText,
-  Workflow,
-  ArrowRight,
-  X,
-  Filter,
-} from 'lucide-react';
+import {  Play,Square,  RotateCw,  Sliders,Workflow,X,Filter,} from 'lucide-react';
 import { ServiceDto, ServiceStatus, ServiceStartupType } from '../../types';
 import { ContextMenu, MenuItem } from '../common/ContextMenu';
 import { getStatusStyle } from '../../utils/formatters';
 import { telemetryService } from '../../services/telemetryService';
-import { jarvisAudio } from '../../utils/audio';
 
 interface ServicesViewProps {
   services: ServiceDto[];
@@ -50,7 +34,6 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
     return result;
   }, [services, searchQuery, filterStatus]);
 
-  // Keep active properties synchronized with live telemetry updates
   const currentPropertiesService = useMemo(() => {
     if (!activePropertiesService) return null;
     return (
@@ -59,52 +42,52 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
     );
   }, [services, activePropertiesService]);
 
-  const handleStart = (serviceName: string) => {
-    jarvisAudio.playSuccess();
-    telemetryService.startService(serviceName);
-  };
+const handleStart = async (serviceName: string) => {
+  try {
+    await telemetryService.startService(serviceName);
+  } catch (error) {
+    alert(`Failed to start service: ${error}`);
+  }
+};
 
-  const handleStop = (serviceName: string) => {
-    jarvisAudio.playWarning();
-    telemetryService.stopService(serviceName);
-  };
+const handleStop = async (serviceName: string) => {
+  try {
+    await telemetryService.stopService(serviceName);
+  } catch (error) {
+    alert(`Failed to stop service: ${error}`);
+  }
+};
 
-  const handleRestart = (serviceName: string) => {
-    jarvisAudio.playClick();
-    telemetryService.restartService(serviceName);
-  };
+const handleRestart = async (serviceName: string) => {
+  try {
+    await telemetryService.restartService(serviceName);
+  } catch (error) {
+    alert(`Failed to restart service: ${error}`);
+  }
+};
 
-  const handleStartupTypeChange = (serviceName: string, type: ServiceStartupType) => {
-    jarvisAudio.playClick();
-    telemetryService.updateServiceStartupType(serviceName, type);
-  };
-
-  const runningCount = services.filter((s) => s.status === 'Running').length;
+const runningCount = services.filter((s) => s.status === 'Running').length;
   const stoppedCount = services.filter((s) => s.status === 'Stopped').length;
 
   return (
     <div className="space-y-5">
-      {/* Services Subsystem Overview */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-xl bg-card border border-hud-border/70">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 px-5 hud-chamfer bg-card border border-hud-border/70">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-lg bg-emerald-950/80 text-emerald-400 border border-emerald-800">
-            <Server size={20} />
-          </div>
+        
           <div>
             <h3 className="text-base font-bold font-hud text-white uppercase">
               BACKGROUND SERVICES & SYSTEM DAEMONS
             </h3>
-            <p className="text-xs font-mono text-slate-400">
+            <p className="text-xs font-mono ">
               <span className="text-hud-emerald font-bold">{runningCount}</span> running,{' '}
-              <span className="text-slate-400">{stoppedCount}</span> stopped • Total{' '}
+              <span className="">{stoppedCount}</span> stopped • Total{' '}
               <span className="text-white font-bold">{services.length}</span> services
             </p>
           </div>
         </div>
 
-        {/* Status filter buttons */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs font-mono text-slate-400 mr-1 flex items-center gap-1">
+          <span className="text-xs font-mono  mr-1 flex items-center gap-1">
             <Filter size={12} className="text-hud-cyan" />
             Status:
           </span>
@@ -112,13 +95,12 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
             <button
               key={st}
               onClick={() => {
-                jarvisAudio.playClick();
                 setFilterStatus(st);
               }}
               className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all border ${
                 filterStatus === st
                   ? 'bg-hud-cyan/15 text-hud-cyan border-hud-cyan font-bold shadow-[0_0_8px_rgba(0,229,255,0.2)]'
-                  : 'bg-canvas text-slate-400 border-hud-border/40 hover:text-white'
+                  : 'bg-canvas  border-hud-border/40 hover:text-white'
               }`}
             >
               {st.charAt(0).toUpperCase() + st.slice(1)}
@@ -127,7 +109,6 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
         </div>
       </div>
 
-      {/* DEDICATED INLINE PROPERTIES EXPANDABLE PANEL (No Modal Dialog!) */}
       {currentPropertiesService && (
         <div className="p-6 rounded-2xl bg-[#0D1420] border border-hud-cyan/70 shadow-[0_0_30px_rgba(0,229,255,0.15)] space-y-5 animate-in slide-in-from-top-3 duration-200">
           <div className="flex items-start justify-between gap-4 pb-4 border-b border-hud-border/60">
@@ -142,7 +123,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
                     {currentPropertiesService.serviceName}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 mt-1 text-xs font-mono text-slate-400">
+                <div className="flex items-center gap-2 mt-1 text-xs font-mono ">
                   <span>Log On: {currentPropertiesService.logOnAs || 'LocalSystem'}</span>
                   {currentPropertiesService.processId && (
                     <>
@@ -156,34 +137,30 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
 
             <button
               onClick={() => {
-                jarvisAudio.playClick();
                 setActivePropertiesService(null);
               }}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-hud-cyan"
+              className="p-1.5 rounded-lg  hover:text-white hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-hud-cyan"
               aria-label="Close service properties"
             >
               <X size={20} />
             </button>
           </div>
 
-          {/* Description */}
           <div className="text-xs text-slate-300 leading-relaxed font-sans bg-canvas p-3 rounded-xl border border-slate-800">
             {currentPropertiesService.description || (
-              <span className="italic text-slate-400">No extended description provided by service publisher.</span>
+              <span className="italic ">No extended description provided by service publisher.</span>
             )}
           </div>
 
-          {/* Controls & Configuration in Dedicated Layout */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-            {/* Service Lifecycle Actions */}
             <div className="p-4 rounded-xl bg-canvas border border-slate-800 space-y-3">
-              <div className="text-[10px] uppercase text-slate-400 flex items-center gap-1.5 font-bold">
+              <div className="text-[10px] uppercase  flex items-center gap-1.5 font-bold">
                 <Workflow size={13} className="text-hud-cyan" />
                 Service Execution Control
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-slate-400">Current Status:</span>
+                <span className="">Current Status:</span>
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                     getStatusStyle(currentPropertiesService.status).badge
@@ -232,9 +209,9 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
               </div>
             </div>
 
-            {/* Startup Configuration */}
+           
             <div className="p-4 rounded-xl bg-canvas border border-slate-800 space-y-3">
-              <div className="text-[10px] uppercase text-slate-400 flex items-center gap-1.5 font-bold">
+              <div className="text-[10px] uppercase  flex items-center gap-1.5 font-bold">
                 <Sliders size={13} className="text-hud-cyan" />
                 Startup Type Configuration
               </div>
@@ -245,11 +222,10 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
                     <button
                       key={type}
                       type="button"
-                      onClick={() => handleStartupTypeChange(currentPropertiesService.serviceName, type)}
                       className={`p-2 rounded-lg text-xs font-mono transition-all border ${
                         currentPropertiesService.startupType === type
                           ? 'bg-hud-cyan/20 border-hud-cyan text-hud-cyan font-bold shadow-[0_0_8px_rgba(0,229,255,0.2)]'
-                          : 'bg-card border-hud-border/40 text-slate-400 hover:text-white'
+                          : 'bg-card border-hud-border/40  hover:text-white'
                       }`}
                     >
                       {type}
@@ -260,19 +236,18 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
             </div>
           </div>
 
-          {/* Executable Path and Dependencies Strip */}
           <div className="space-y-2 text-xs font-mono">
             <div className="p-3 rounded-xl bg-canvas border border-slate-800 text-slate-300 truncate select-all">
-              <span className="text-[10px] text-slate-400 uppercase block mb-0.5">
+              <span className="text-[10px]  uppercase block mb-0.5">
                 Path To Executable:
               </span>
               {currentPropertiesService.executablePath || (
-                <span className="italic text-slate-400">Unavailable</span>
+                <span className="italic ">Unavailable</span>
               )}
             </div>
 
             <div className="p-3 rounded-xl bg-canvas border border-slate-800">
-              <span className="text-[10px] text-slate-400 uppercase block mb-1">
+              <span className="text-[10px]  uppercase block mb-1">
                 Service Dependencies:
               </span>
               <div className="flex gap-2 flex-wrap">
@@ -286,7 +261,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
                     </span>
                   ))
                 ) : (
-                  <span className="text-slate-400 italic text-[11px]">
+                  <span className=" italic text-[11px]">
                     No explicit dependencies registered
                   </span>
                 )}
@@ -296,14 +271,12 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
         </div>
       )}
 
-      {/* Service Cards Grid (Strictly Cards!) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
         {filteredServices.map((srv) => {
           const statusStyle = getStatusStyle(srv.status);
           const isRunning = srv.status === 'Running';
           const isStopped = srv.status === 'Stopped';
 
-          // Context menu items with state-based enablement
           const menuItems: MenuItem[] = [
             {
               id: 'start',
@@ -327,15 +300,6 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
               disabled: !isRunning,
               onClick: () => handleRestart(srv.serviceName),
             },
-            {
-              id: 'properties',
-              label: 'Properties & Config',
-              icon: <Sliders size={14} />,
-              onClick: () => {
-                jarvisAudio.playClick();
-                setActivePropertiesService(srv);
-              },
-            },
           ];
 
           return (
@@ -349,35 +313,31 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
               }`}
             >
               <div>
-                {/* Header: Icon, Name, 3-Dot Contextual Menu */}
                 <div className="flex items-start justify-between gap-3 mb-2.5">
                   <div className="flex items-center gap-3 min-w-0">
                   
                     <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-white group-hover:text-hud-cyan transition-colors truncate font-sans">
+                      <h4 className="text-xl font-bold text-white group-hover:text-hud-cyan transition-colors truncate font-sans">
                         {srv.displayName}
                       </h4>
-                      <div className="text-[11px] font-mono text-slate-400 truncate mt-0.5">
+                      <div className="text-[15px] font-mono  truncate mt-0.5">
                         {srv.serviceName}
                       </div>
                     </div>
                   </div>
 
-                  {/* 3-Dot Contextual Menu (mouse & keyboard accessible) */}
                   <ContextMenu items={menuItems} triggerAriaLabel={`Actions for ${srv.displayName}`} />
                 </div>
 
-                {/* Description snippet */}
-                <p className="text-xs text-slate-400 line-clamp-2 my-2 leading-relaxed font-sans min-h-[2.5rem]">
+                <p className="text-lg  line-clamp-2 my-2 leading-relaxed font-sans min-h-[2.5rem]">
                   {srv.description || (
-                    <span className="italic text-slate-400">Unavailable / No description</span>
+                    <span className="italic ">Unavailable / No description</span>
                   )}
                 </p>
 
-                {/* Status & Startup Type Grid */}
                 <div className="grid grid-cols-2 gap-2 my-2.5 text-xs font-mono">
-                  <div className="bg-[#070B12]/70 p-2 rounded-lg border border-slate-800">
-                    <div className="text-[10px] text-slate-400 uppercase">State</div>
+                  <div className="p-2">
+                    <div className="text-[10px] uppercase">State</div>
                     <div className="flex items-center gap-1.5 mt-0.5">
                       <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
                       <span className={`font-bold`}>
@@ -386,19 +346,12 @@ export const ServicesView: React.FC<ServicesViewProps> = ({ services, searchQuer
                     </div>
                   </div>
 
-                  <div className="bg-[#070B12]/70 p-2 rounded-lg border border-slate-800">
-                    <div className="text-[10px] text-slate-400 uppercase">Startup</div>
-                    <div className="text-slate-200 truncate mt-0.5">
-                      {srv.startupType || <span className="italic text-slate-400">Unavailable</span>}
-                    </div>
-                  </div>
                 </div>
               </div>
 
-              {/* Footer: Quick Properties trigger */}
-              <div className="pt-2.5 border-t border-slate-800/60 flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <div className="pt-2.5 border-t border-slate-800/60 flex items-center justify-between text-[11px] font-mono ">
                 <span>
-                  {srv.processId ? `PID ${srv.processId}` : 'No active PID'}
+                  {srv.processId ? `PID ${srv.pid}` : 'No active PID'}
                 </span>
 
               </div>

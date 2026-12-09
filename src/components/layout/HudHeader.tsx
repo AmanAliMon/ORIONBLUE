@@ -1,34 +1,15 @@
 import React from 'react';
 import {
-  Activity,
   ArrowLeft,
-  Search,
-  Settings,
-  Volume2,
-  VolumeX,
-  Play,
-  Pause,
-  SlidersHorizontal,
   Keyboard,
-  ShieldAlert,
-  Bold,
 } from 'lucide-react';
 import { SectionType, SimulationMode } from '../../types';
-import { jarvisAudio } from '../../utils/audio';
 
 interface HudHeaderProps {
   currentSection: SectionType;
   onNavigate: (section: SectionType) => void;
-  searchQuery: string;
-  onSearchChange: (query: string) => void;
-  isPaused: boolean;
-  onTogglePause: () => void;
-  simulationMode: SimulationMode;
-  onSimulationModeChange: (mode: SimulationMode) => void;
   onOpenSettings: () => void;
   onOpenShortcuts: () => void;
-  audioEnabled: boolean;
-  onToggleAudio: () => void;
 }
 
 export const HudHeader: React.FC<HudHeaderProps> = ({
@@ -54,7 +35,6 @@ export const HudHeader: React.FC<HudHeaderProps> = ({
           {currentSection !== 'dashboard' ? (
             <button
               onClick={() => {
-                jarvisAudio.playNavigate();
                 onNavigate('dashboard');
               }}
               className="flex items-center gap-2 px-3 py-1.5 hud-chamfer bg-card hover:bg-elevated text-hud-cyan border border-hud-border/70 text-xs font-semibold uppercase tracking-wider transition-all focus:outline-none focus:ring-2 focus:ring-hud-cyan"
@@ -85,15 +65,12 @@ export const HudHeader: React.FC<HudHeaderProps> = ({
           </div>
         )}
 
-        {/* Right Side: Telemetry Controls & HUD Status */}
         <div className="flex items-center gap-2.5 w-full md:w-auto justify-end flex-wrap">
           
 
 
-          {/* Shortcuts Overlay Button */}
           <button
             onClick={() => {
-              jarvisAudio.playClick();
               onOpenShortcuts();
             }}
             className="p-1.5  hover:text-[#00E5FF] transition-colors focus:outline-none focus:ring-1 focus:ring-hud-cyan flex " style={{justifyContent:"center",justifyItems:"baseline",alignItems:"baseline",gap:"10px"}}

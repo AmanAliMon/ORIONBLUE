@@ -1,8 +1,3 @@
-/**
- * Tactical Data Formatting Utilities for Telemetry Displays
- * Ensures rock-solid tabular outputs and prevents layout jitter
- */
-
 export function formatBytes(bytes: number | null | undefined, decimals = 1): string {
   if (bytes === null || bytes === undefined || isNaN(bytes)) return 'Unavailable';
   if (bytes === 0) return '0 B';

@@ -4,7 +4,7 @@ interface LiveLineChartProps {
   data: number[];
   secondaryData?: number[];
   height?: number;
-  color?: string; // Hex or CSS color, default #00E5FF
+  color?: string; // Hex default #00E5FF
   secondaryColor?: string; // e.g. #10B981 or #F59E0B
   label?: string;
   secondaryLabel?: string;
@@ -38,7 +38,6 @@ export const LiveLineChart: React.FC<LiveLineChartProps> = ({
   const gradientId = useId();
   const secondaryGradientId = useId();
 
-  // Determine effective min/max
   let effectiveMin = minVal;
   let effectiveMax = maxVal;
 
@@ -50,7 +49,7 @@ export const LiveLineChart: React.FC<LiveLineChartProps> = ({
   }
 
   const range = effectiveMax - effectiveMin || 1;
-  const width = 500; // SVG internal coordinate width
+  const width = 500;
   const svgHeight = height;
 
   const getPoints = (values: number[]) => {
@@ -70,7 +69,6 @@ export const LiveLineChart: React.FC<LiveLineChartProps> = ({
   const primaryPoints = getPoints(data);
   const secondaryPoints = secondaryData ? getPoints(secondaryData) : '';
 
-  // Area path for gradient fill
   const getAreaPath = (pointsStr: string) => {
     if (!pointsStr) return '';
     const points = pointsStr.split(' ');
@@ -84,7 +82,6 @@ export const LiveLineChart: React.FC<LiveLineChartProps> = ({
 
   return (
     <div className="relative w-full flex flex-col select-none">
-      {/* Top Value Header */}
       {(label || currentValue) && (
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-3">
@@ -119,7 +116,6 @@ export const LiveLineChart: React.FC<LiveLineChartProps> = ({
         </div>
       )}
 
-      {/* SVG Canvas Area */}
       <div className="relative w-full overflow-hidden  bg-[#070B12]/80 border border-slate-800/80">
         <svg
           viewBox={`0 0 ${width} ${svgHeight}`}
@@ -204,7 +200,6 @@ export const LiveLineChart: React.FC<LiveLineChartProps> = ({
           )}
         </svg>
 
-        {/* Max/Min Value Indicators in Corner */}
         <div className="absolute top-1 right-2 text-[10px] text-slate-500 font-telemetry select-none pointer-events-none">
           {effectiveMax} {unit}
         </div>

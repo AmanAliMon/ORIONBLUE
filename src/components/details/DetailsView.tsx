@@ -23,7 +23,6 @@ import {
   getStatusStyle,
   getUtilizationColor,
 } from '../../utils/formatters';
-import { jarvisAudio } from '../../utils/audio';
 
 interface DetailsViewProps {
   processes: ProcessDto[];
@@ -63,7 +62,6 @@ export const DetailsView: React.FC<DetailsViewProps> = ({
 
   const handleEndTask = (e: React.MouseEvent, proc: ProcessDto) => {
     e.stopPropagation();
-    jarvisAudio.playWarning();
     if (confirm(`Kill process "${proc.processName}" (PID ${proc.processId})?`)) {
       onKillProcess(proc.processId);
     }
@@ -82,7 +80,6 @@ export const DetailsView: React.FC<DetailsViewProps> = ({
             <button
               key={arch}
               onClick={() => {
-                jarvisAudio.playClick();
                 setArchFilter(arch);
               }}
               className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all border ${
@@ -114,13 +111,11 @@ export const DetailsView: React.FC<DetailsViewProps> = ({
               role="button"
               tabIndex={0}
               onClick={() => {
-                jarvisAudio.playNavigate();
                 onSelectProcess(proc);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  jarvisAudio.playNavigate();
                   onSelectProcess(proc);
                 }
               }}

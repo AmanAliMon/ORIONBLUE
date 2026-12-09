@@ -1,24 +1,8 @@
 import React from 'react';
-import {
-  Cpu,
-  Layers,
-  History,
-  Rocket,
-  Users,
-  FileCode2,
-  Server,
-  ArrowRight,
-  TrendingUp,
-  HardDrive,
-  Wifi,
-  Shield,
-  Activity,
-  Zap,
-} from 'lucide-react';
+import {Layers,History,Rocket,Users,Server,ArrowRight,Activity,} from 'lucide-react';
 import { SectionType } from '../../types';
 import { TelemetrySnapshot } from '../../services/telemetryService';
 import { formatBytes, formatSpeed, formatPercentage } from '../../utils/formatters';
-import { jarvisAudio } from '../../utils/audio';
 
 interface MainDashboardProps {
   telemetry: TelemetrySnapshot;
@@ -33,7 +17,7 @@ export const MainDashboard: React.FC<MainDashboardProps> = ({ telemetry, onNavig
   const aggregateCpu = processes.reduce((acc, p) => acc + (p.usagePercentage || 0), 0);
   const enabledStartupCount = startupApps.filter((a) => a.status === 'Enabled').length;
   const runningServicesCount = services.filter((s) => s.status === 'Running').length;
-  const activeUsersCount = users.filter((u) => u.status === 'Active').length;
+ 
 
   const dashboardCards = [
     {
@@ -63,7 +47,7 @@ export const MainDashboard: React.FC<MainDashboardProps> = ({ telemetry, onNavig
         { label: 'CPU Utilization', value: formatPercentage(performance.cpu.utilizationPercentage) },
         { label: 'RAM In Use', value: `${formatBytes(performance.memory.usedBytes)} (${formatPercentage((performance.memory.usedBytes / performance.memory.totalBytes) * 100)})` },
         { label: 'Disk R/W Total', value: formatSpeed(performance.disk.readBytesPerSec + performance.disk.writeBytesPerSec) },
-        { label: 'GPU Engine Load', value: `${formatPercentage(performance.gpu.utilizationPercentage)} (${performance.gpu.temperatureC}°C)` },
+        
       ],
       accentColor: 'border-hud-emerald/40 hover:border-hud-emerald',
       glowColor: 'group-hover:shadow-[0_0_25px_rgba(16,185,129,0.2)]',
@@ -79,7 +63,7 @@ export const MainDashboard: React.FC<MainDashboardProps> = ({ telemetry, onNavig
         { label: 'Tracked Apps', value: `${appHistory.length} Applications` },
         { label: 'Tracking Window', value: '30-Day Moving Window' },
         { label: 'Max CPU Consumer', value: appHistory[0]?.name || 'N/A' },
-        { label: 'Total Tracked Bandwidth', value: formatBytes(appHistory.reduce((a, b) => a + (b.networkBytesTotal || 0), 0)) },
+        { label: 'Total Tracked Bandwidth', value: formatBytes(appHistory.reduce((a, b) => a + (b.networkBytes || 0), 0)) },
       ],
       accentColor: 'border-sky-400/40 hover:border-sky-400',
       glowColor: 'group-hover:shadow-[0_0_25px_rgba(56,189,248,0.2)]',
@@ -100,22 +84,38 @@ export const MainDashboard: React.FC<MainDashboardProps> = ({ telemetry, onNavig
       accentColor: 'border-hud-amber/40 hover:border-hud-amber',
       glowColor: 'group-hover:shadow-[0_0_25px_rgba(245,158,11,0.2)]',
     },
+  {
+  id: 'users' as SectionType,
+  title: 'Users',
+  shortcut: '6',
+  badge: `${users.length} Sessions`,
+  icon: <Users size={22} className="text-violet-400" />,
+  description: 'User sessions, process activity, CPU consumption, and memory allocation.',
+  metrics: [
     {
-      id: 'users' as SectionType,
-      title: 'Users',
-      shortcut: '6',
-      badge: `${activeUsersCount} Active Session`,
-      icon: <Users size={22} className="text-violet-400" />,
-      description: 'User sessions, interactive desktop contexts, and per-user memory allocation',
-      metrics: [
-        { label: 'Logged-in Sessions', value: `${users.length} Sessions` },
-        { label: 'Active Desktops', value: `${activeUsersCount} Connected` },
-        { label: 'Primary Account', value: users[0]?.userName || 'N/A' },
-        { label: 'User Total RAM', value: formatBytes(users.reduce((a, b) => a + b.memoryBytes, 0)) },
-      ],
-      accentColor: 'border-violet-400/40 hover:border-violet-400',
-      glowColor: 'group-hover:shadow-[0_0_25px_rgba(167,139,250,0.2)]',
+      label: 'Logged-in Sessions',
+      value: `${users.length}`,
     },
+    {
+      label: 'Total Processes',
+      value: `${users.reduce((total, u) => total + u.processCount, 0)}`,
+    },
+    {
+      label: 'Total User Memory',
+      value: formatBytes(
+        users.reduce((total, u) => total + u.memoryUsageBytes, 0)
+      ),
+    },
+    {
+      label: 'Combined CPU Usage',
+      value: formatPercentage(
+        users.reduce((total, u) => total + Math.max(0, u.cpu), 0)
+      ),
+    },
+  ],
+  accentColor: 'border-violet-400/40 hover:border-violet-400',
+  glowColor: 'group-hover:shadow-[0_0_25px_rgba(167,139,250,0.2)]',
+},
     // {
     //   id: 'details' as SectionType,
     //   title: 'Details',
@@ -166,11 +166,10 @@ export const MainDashboard: React.FC<MainDashboardProps> = ({ telemetry, onNavig
               COMMAND MATRIX & SUBSYSTEM OVERVIEW
             </h2>
             <p className="text-xs md:text-sm text-slate-300 font-sans max-w-2xl mt-1 leading-relaxed">
-              Select any telemetry module card below to access live diagnostic telemetry, granular process inspection, service lifecycle controls, and resource charts.
+              Select any telemetry module card below to access live diagnostic telemetry, process inspection, service lifecycle controls, and resource charts.
             </p>
           </div>
 
-          {/* Quick HUD Readout Pill */}
           <div className="flex items-center gap-4 p-3 font-telemetry" style={{lineHeight:'1.8rem'}}>
             <div>
               <div className="text-[25px] uppercase font-mono">CPU Core</div>
@@ -189,7 +188,6 @@ export const MainDashboard: React.FC<MainDashboardProps> = ({ telemetry, onNavig
         </div>
       </div>
 
-      {/* 7 Responsive Section Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-5">
         {dashboardCards.map((card) => (
           <div
@@ -197,13 +195,11 @@ export const MainDashboard: React.FC<MainDashboardProps> = ({ telemetry, onNavig
             role="button"
             tabIndex={0}
             onClick={() => {
-              jarvisAudio.playNavigate();
               onNavigate(card.id);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                jarvisAudio.playNavigate();
                 onNavigate(card.id);
               }
             }}
@@ -212,12 +208,8 @@ export const MainDashboard: React.FC<MainDashboardProps> = ({ telemetry, onNavig
     >
       <div className="fchild">
             <div>
-              {/* Card Header */}
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="flex items-center gap-3">
-                  {/* <div className="p-2.5  bg-[#121C2D] border border-hud-border/70 group-hover:scale-110 transition-transform">
-                    {card.icon}
-                  </div> */}
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-lg font-bold font-hud tracking-wide text-white group-hover:text-hud-cyan transition-colors uppercase">
@@ -238,12 +230,10 @@ export const MainDashboard: React.FC<MainDashboardProps> = ({ telemetry, onNavig
                 </div>
               </div>
 
-              {/* Description */}
               <p className="text-xs text-slate-400 mb-4 line-clamp-2 leading-relaxed font-sans">
                 {card.description}
               </p>
 
-              {/* Live Summary Metrics */}
               <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-800/80">
                 {card.metrics.map((m, idx) => (
                   <div key={idx} className="bg-[#070B12]/60 p-2  border border-slate-800/50">
@@ -257,7 +247,6 @@ export const MainDashboard: React.FC<MainDashboardProps> = ({ telemetry, onNavig
                 ))}
               </div>
             </div>
-            {/* Bottom HUD Bar */}
             <div className="pt-2.5 flex items-center justify-between text-[11px] font-mono text-slate-400">
               <span className="group-hover:text-hud-cyan transition-colors">Inspect Module</span>
               <span className="text-[10px] text-slate-400">Press [{card.shortcut}]</span>

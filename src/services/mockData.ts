@@ -1,3 +1,4 @@
+
 import {
   ProcessDto,
   SystemPerformanceDto,
@@ -6,6 +7,10 @@ import {
   UserSessionDto,
   ServiceDto,
 } from '../types';
+
+// ==========================================
+// PROCESSES
+// ==========================================
 
 export const INITIAL_PROCESSES: ProcessDto[] = [
   {
@@ -89,7 +94,7 @@ export const INITIAL_PROCESSES: ProcessDto[] = [
     totalBytesPerSecond: 1230000,
     downloadBytesPerSecond: 280000,
     uploadBytesPerSecond: 145000,
-    gpuPercentage: 0.0,
+    gpuPercentage: 0,
     gpuEngine: null,
     gpuMemoryBytes: null,
     powerUsageLevel: 'High',
@@ -102,7 +107,7 @@ export const INITIAL_PROCESSES: ProcessDto[] = [
     processId: 894,
     parentProcessId: 1,
     processName: 'systemd',
-    processIcon: null, // Fallback icon test
+    processIcon: null,
     executablePath: '/lib/systemd/systemd',
     userName: 'root',
     status: 'Running',
@@ -119,7 +124,7 @@ export const INITIAL_PROCESSES: ProcessDto[] = [
     totalBytesPerSecond: 20000,
     downloadBytesPerSecond: 0,
     uploadBytesPerSecond: 0,
-    gpuPercentage: null, // Null metric test
+    gpuPercentage: null,
     gpuEngine: null,
     gpuMemoryBytes: null,
     powerUsageLevel: 'Very Low',
@@ -143,7 +148,7 @@ export const INITIAL_PROCESSES: ProcessDto[] = [
     cpuTimeSeconds: 940,
     memoryBytes: 680000000,
     usageMB: 648.5,
-    memorySharePercentage: 1.0,
+    memorySharePercentage: 1,
     readBytesPerSecond: 45000,
     writeBytesPerSecond: 12000,
     totalBytesPerSecond: 57000,
@@ -169,17 +174,17 @@ export const INITIAL_PROCESSES: ProcessDto[] = [
     startTime: '2026-11-25 11:20:15',
     priority: 'Low',
     architecture: '64-bit',
-    usagePercentage: 0.0,
+    usagePercentage: 0,
     cpuTimeSeconds: 320,
     memoryBytes: 410000000,
-    usageMB: 391.0,
+    usageMB: 391,
     memorySharePercentage: 0.6,
     readBytesPerSecond: 0,
     writeBytesPerSecond: 0,
     totalBytesPerSecond: 0,
     downloadBytesPerSecond: 0,
     uploadBytesPerSecond: 0,
-    gpuPercentage: 0.0,
+    gpuPercentage: 0,
     gpuEngine: null,
     gpuMemoryBytes: 90000000,
     powerUsageLevel: 'Very Low',
@@ -222,7 +227,7 @@ export const INITIAL_PROCESSES: ProcessDto[] = [
     processId: 4120,
     parentProcessId: 1,
     processName: 'pulseaudio',
-    processIcon: null, // Fallback icon test
+    processIcon: null,
     executablePath: '/usr/bin/pulseaudio',
     userName: 'aman',
     status: 'Running',
@@ -237,8 +242,8 @@ export const INITIAL_PROCESSES: ProcessDto[] = [
     readBytesPerSecond: 8000,
     writeBytesPerSecond: 4000,
     totalBytesPerSecond: 12000,
-    downloadBytesPerSecond: null, // Null test
-    uploadBytesPerSecond: null, // Null test
+    downloadBytesPerSecond: null,
+    uploadBytesPerSecond: null,
     gpuPercentage: null,
     gpuEngine: null,
     gpuMemoryBytes: null,
@@ -348,7 +353,7 @@ export const INITIAL_PROCESSES: ProcessDto[] = [
     status: 'Suspended',
     startTime: '2026-11-25 15:30:00',
     priority: 'Below Normal',
-    architecture: '32-bit', // Architecture testing
+    architecture: '32-bit',
     usagePercentage: 0.1,
     cpuTimeSeconds: 45,
     memoryBytes: 84000000,
@@ -359,7 +364,7 @@ export const INITIAL_PROCESSES: ProcessDto[] = [
     totalBytesPerSecond: 0,
     downloadBytesPerSecond: 0,
     uploadBytesPerSecond: 0,
-    gpuPercentage: 0.0,
+    gpuPercentage: 0,
     gpuEngine: null,
     gpuMemoryBytes: null,
     powerUsageLevel: 'Very Low',
@@ -370,11 +375,15 @@ export const INITIAL_PROCESSES: ProcessDto[] = [
   },
 ];
 
+// ==========================================
+// SYSTEM PERFORMANCE
+// ==========================================
+
 export const INITIAL_PERFORMANCE: SystemPerformanceDto = {
   cpu: {
     utilizationPercentage: 28.4,
     clockSpeedGHz: 4.82,
-    baseSpeedGHz: 3.60,
+    baseSpeedGHz: 3.6,
     sockets: 1,
     cores: 16,
     logicalProcessors: 32,
@@ -393,16 +402,17 @@ export const INITIAL_PERFORMANCE: SystemPerformanceDto = {
     ],
   },
   memory: {
-    totalBytes: 68719476736, // 64 GB
-    usedBytes: 25482000000, // 23.7 GB
-    availableBytes: 43237476736, // 40.3 GB
-    cachedBytes: 18450000000, // 17.1 GB
+    totalBytes: 68719476736,
+    usedBytes: 25482000000,
+    availableBytes: 43237476736,
+    cachedBytes: 18450000000,
     committedBytes: 28940000000,
     commitLimitBytes: 74200000000,
     pagedPoolBytes: 890000000,
     nonPagedPoolBytes: 680000000,
     speedMHz: 5600,
     slotsUsed: '2 of 4',
+    compressedMemoryGB: 0,
     formFactor: 'DIMM DDR5',
     hardwareReservedBytes: 245000000,
     history: [
@@ -412,11 +422,13 @@ export const INITIAL_PERFORMANCE: SystemPerformanceDto = {
     ],
   },
   disk: {
+    diskName: 'Samsung SSD 990 PRO',
+    driveLetters: ['/'],
     activeTimePercentage: 12.8,
     responseTimeMs: 0.9,
     readBytesPerSec: 18450000,
     writeBytesPerSec: 7200000,
-    capacityBytes: 2000398934016, // 2.0 TB
+    capacityBytes: 2000398934016,
     formattedBytes: 1907726000000,
     systemDisk: true,
     pageFile: true,
@@ -434,9 +446,11 @@ export const INITIAL_PERFORMANCE: SystemPerformanceDto = {
     ],
   },
   network: {
-    downloadBytesPerSec: 1450000, // 1.45 MB/s
-    uploadBytesPerSec: 284000, // 284 KB/s
+    downloadBytesPerSec: 1450000,
+    uploadBytesPerSec: 284000,
     adapterName: 'Intel(R) Wi-Fi 6E AX211 160MHz',
+    adapterModel: 'Intel Wi-Fi 6E AX211',
+    ssid: 'Home Wi-Fi',
     connectionType: 'Wi-Fi 6E (802.11ax)',
     ipv4Address: '192.168.1.142',
     ipv6Address: 'fe80::492b:7a31:fa82:81e%12',
@@ -456,10 +470,10 @@ export const INITIAL_PERFORMANCE: SystemPerformanceDto = {
   },
   gpu: {
     utilizationPercentage: 42.6,
-    dedicatedMemoryTotalBytes: 25769803776, // 24 GB
-    dedicatedMemoryUsedBytes: 9450000000, // 8.8 GB
-    sharedMemoryTotalBytes: 34359738368, // 32 GB
-    sharedMemoryUsedBytes: 1240000000, // 1.1 GB
+    dedicatedMemoryTotalBytes: 25769803776,
+    dedicatedMemoryUsedBytes: 9450000000,
+    sharedMemoryTotalBytes: 34359738368,
+    sharedMemoryUsedBytes: 1240000000,
     temperatureC: 56,
     engineInfo: 'NVIDIA GeForce RTX 4090 (AD102)',
     driverVersion: '560.81.04',
@@ -474,147 +488,104 @@ export const INITIAL_PERFORMANCE: SystemPerformanceDto = {
   },
 };
 
+// ==========================================
+// APP HISTORY
+// ==========================================
 
 export const INITIAL_APP_HISTORY: AppHistoryDto[] = [
   {
-    id: 'app-chrome',
     name: 'Google Chrome',
-    icon: 'https://api.iconify.design/logos:chrome.svg',
     cpuTime: '14:33:30',
     cpuTimeSeconds: 52410,
     network: '45.5 GB',
     networkBytes: 48900000000,
-    networkBytesTotal: 48900000000,
     meteredNetwork: '1.24 GB',
     meteredNetworkBytes: 1240000000,
     tileUpdates: '89 MB',
     tileUpdateBytes: 89000000,
-    tileUpdatesBytes: 89000000,
-    lastUsed: '2 minutes ago',
-    historyPeriod: 'Last 30 Days',
   },
   {
-    id: 'app-vscode',
     name: 'Visual Studio Code',
-    icon: 'https://api.iconify.design/logos:visual-studio-code.svg',
     cpuTime: '11:26:40',
     cpuTimeSeconds: 41200,
     network: '8.4 GB',
     networkBytes: 8400000000,
-    networkBytesTotal: 8400000000,
     meteredNetwork: '310 MB',
     meteredNetworkBytes: 310000000,
     tileUpdates: '12 MB',
     tileUpdateBytes: 12000000,
-    tileUpdatesBytes: 12000000,
-    lastUsed: 'Just now',
-    historyPeriod: 'Last 30 Days',
   },
   {
-    id: 'app-discord',
     name: 'Discord Client',
-    icon: 'https://api.iconify.design/logos:discord-icon.svg',
     cpuTime: '5:15:00',
     cpuTimeSeconds: 18900,
     network: '14.2 GB',
     networkBytes: 14200000000,
-    networkBytesTotal: 14200000000,
     meteredNetwork: '420 MB',
     meteredNetworkBytes: 420000000,
     tileUpdates: '45 MB',
     tileUpdateBytes: 45000000,
-    tileUpdatesBytes: 45000000,
-    lastUsed: '15 minutes ago',
-    historyPeriod: 'Last 30 Days',
   },
   {
-    id: 'app-ollama',
     name: 'Ollama AI Engine',
-    icon: null,
     cpuTime: '27:20:00',
     cpuTimeSeconds: 98400,
     network: '620 MB',
     networkBytes: 620000000,
-    networkBytesTotal: 620000000,
     meteredNetwork: '0 B',
     meteredNetworkBytes: 0,
     tileUpdates: '0 B',
     tileUpdateBytes: 0,
-    tileUpdatesBytes: 0,
-    lastUsed: '4 minutes ago',
-    historyPeriod: 'Last 30 Days',
   },
   {
-    id: 'app-spotify',
     name: 'Spotify Music',
-    icon: 'https://api.iconify.design/logos:spotify-icon.svg',
     cpuTime: '2:20:50',
     cpuTimeSeconds: 8450,
     network: '9.6 GB',
     networkBytes: 9600000000,
-    networkBytesTotal: 9600000000,
     meteredNetwork: '890 MB',
     meteredNetworkBytes: 890000000,
     tileUpdates: '23 MB',
     tileUpdateBytes: 23000000,
-    tileUpdatesBytes: 23000000,
-    lastUsed: '1 hour ago',
-    historyPeriod: 'Last 30 Days',
   },
   {
-    id: 'app-docker',
     name: 'Docker Desktop Engine',
-    icon: 'https://api.iconify.design/logos:docker-icon.svg',
     cpuTime: '17:50:00',
     cpuTimeSeconds: 64200,
     network: '34.1 GB',
     networkBytes: 34100000000,
-    networkBytesTotal: 34100000000,
     meteredNetwork: '540 MB',
     meteredNetworkBytes: 540000000,
     tileUpdates: '0 B',
     tileUpdateBytes: 0,
-    tileUpdatesBytes: 0,
-    lastUsed: 'Active',
-    historyPeriod: 'Last 30 Days',
   },
   {
-    id: 'app-slack',
     name: 'Slack Workspaces',
-    icon: 'https://api.iconify.design/logos:slack-icon.svg',
     cpuTime: '3:56:40',
     cpuTimeSeconds: 14200,
     network: '7.8 GB',
     networkBytes: 7800000000,
-    networkBytesTotal: 7800000000,
     meteredNetwork: '240 MB',
     meteredNetworkBytes: 240000000,
     tileUpdates: '18 MB',
     tileUpdateBytes: 18000000,
-    tileUpdatesBytes: 18000000,
-    lastUsed: '3 hours ago',
-    historyPeriod: 'Last 30 Days',
   },
   {
-    id: 'app-rustrover',
     name: 'JetBrains RustRover',
-    icon: 'https://api.iconify.design/logos:rust.svg',
     cpuTime: '8:40:00',
     cpuTimeSeconds: 31200,
     network: '4.1 GB',
     networkBytes: 4100000000,
-    networkBytesTotal: 4100000000,
     meteredNetwork: '120 MB',
     meteredNetworkBytes: 120000000,
     tileUpdates: '8 MB',
     tileUpdateBytes: 8000000,
-    tileUpdatesBytes: 8000000,
-    lastUsed: '50 minutes ago',
-    historyPeriod: 'Last 30 Days',
   },
 ];
 
-
+// ==========================================
+// STARTUP APPLICATIONS
+// ==========================================
 
 export const INITIAL_STARTUP_APPS: StartupAppDto[] = [
   {
@@ -623,9 +594,9 @@ export const INITIAL_STARTUP_APPS: StartupAppDto[] = [
     publisher: 'Discord Inc.',
     status: 'Enabled',
     startupImpact: 'High',
-    commandLine: 'C:\\Users\\aman\\AppData\\Local\\Discord\\Update.exe --processStart Discord.exe',
-    icon: 'https://api.iconify.design/logos:discord-icon.svg',
-    registryLocation: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
+    startupType: 'Registry',
+    command: 'C:\\Users\\aman\\AppData\\Local\\Discord\\Update.exe --processStart Discord.exe',
+    location: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
   },
   {
     id: 'startup-spotify',
@@ -633,9 +604,9 @@ export const INITIAL_STARTUP_APPS: StartupAppDto[] = [
     publisher: 'Spotify AB',
     status: 'Disabled',
     startupImpact: 'Low',
-    commandLine: 'C:\\Users\\aman\\AppData\\Roaming\\Spotify\\Spotify.exe /background',
-    icon: 'https://api.iconify.design/logos:spotify-icon.svg',
-    registryLocation: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
+    startupType: 'Registry',
+    command: 'C:\\Users\\aman\\AppData\\Roaming\\Spotify\\Spotify.exe /background',
+    location: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
   },
   {
     id: 'startup-docker',
@@ -643,9 +614,9 @@ export const INITIAL_STARTUP_APPS: StartupAppDto[] = [
     publisher: 'Docker Inc.',
     status: 'Enabled',
     startupImpact: 'High',
-    commandLine: '"C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe"',
-    icon: 'https://api.iconify.design/logos:docker-icon.svg',
-    registryLocation: 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run',
+    startupType: 'Registry',
+    command: '"C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe"',
+    location: 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run',
   },
   {
     id: 'startup-security',
@@ -653,9 +624,9 @@ export const INITIAL_STARTUP_APPS: StartupAppDto[] = [
     publisher: 'Microsoft Corporation',
     status: 'Enabled',
     startupImpact: 'Low',
-    commandLine: '%windir%\\System32\\SecurityHealthSystray.exe',
-    icon: null,
-    registryLocation: 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run',
+    startupType: 'Registry',
+    command: '%windir%\\System32\\SecurityHealthSystray.exe',
+    location: 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run',
   },
   {
     id: 'startup-steam',
@@ -663,9 +634,9 @@ export const INITIAL_STARTUP_APPS: StartupAppDto[] = [
     publisher: 'Valve Corp.',
     status: 'Disabled',
     startupImpact: 'Medium',
-    commandLine: '"C:\\Program Files (x86)\\Steam\\steam.exe" -silent',
-    icon: 'https://api.iconify.design/logos:steam.svg',
-    registryLocation: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
+    startupType: 'Registry',
+    command: '"C:\\Program Files (x86)\\Steam\\steam.exe" -silent',
+    location: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
   },
   {
     id: 'startup-ollama',
@@ -673,9 +644,9 @@ export const INITIAL_STARTUP_APPS: StartupAppDto[] = [
     publisher: 'Ollama Inc.',
     status: 'Enabled',
     startupImpact: 'Medium',
-    commandLine: '/usr/local/bin/ollama serve --background',
-    icon: null,
-    registryLocation: '~/.config/autostart/ollama.desktop',
+    startupType: 'Desktop Entry',
+    command: '/usr/local/bin/ollama serve --background',
+    location: '~/.config/autostart/ollama.desktop',
   },
   {
     id: 'startup-arc',
@@ -683,57 +654,81 @@ export const INITIAL_STARTUP_APPS: StartupAppDto[] = [
     publisher: 'Stark Industries / Antigravity',
     status: 'Enabled',
     startupImpact: 'Low',
-    commandLine: '/usr/local/bin/jarvis-monitor --hud-overlay',
-    icon: null,
-    registryLocation: 'systemd --user arc-sentinel.service',
+    startupType: 'systemd',
+    command: '/usr/local/bin/jarvis-monitor --hud-overlay',
+    location: 'systemd --user arc-sentinel.service',
   },
 ];
 
+// ==========================================
+// USER SESSIONS
+// ==========================================
+
 export const INITIAL_USER_SESSIONS: UserSessionDto[] = [
   {
-    userId: 'user-aman',
-    userName: 'aman',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
-    status: 'Active',
-    processCount: 24,
-    cpuPercentage: 24.8,
-    memoryBytes: 21400000000, // ~20 GB
-    diskBytesPerSec: 14200000,
-    networkBytesPerSec: 1650000,
+    username: 'aman',
     sessionId: 1,
-    clientName: 'Local Console (Display :0)',
+    sessionStatus: 'Active',
+    processCount: 24,
+    cpu: 24.8,
+    memoryUsageBytes: 21400000000,
+    memoryUsageMB: 20408.5,
+    diskReadMBps: 8,
+    diskWriteMBps: 5.5,
+    diskTotalMBps: 13.5,
+    networkUploadBytesPerSecond: 1650000,
+    networkDownloadBytesPerSecond: 0,
+    networkMbps: 13.2,
+    gpuUsagePercentage: 0,
+    gpuEngines: [],
+    processes: ['google-chrome', 'code', 'node', 'ollama'],
   },
   {
-    userId: 'user-root',
-    userName: 'root',
-    avatar: null,
-    status: 'Active',
-    processCount: 94,
-    cpuPercentage: 3.4,
-    memoryBytes: 3800000000, // ~3.5 GB
-    diskBytesPerSec: 4200000,
-    networkBytesPerSec: 84000,
+    username: 'root',
     sessionId: 0,
-    clientName: 'System Kernel / Daemons',
+    sessionStatus: 'Active',
+    processCount: 94,
+    cpu: 3.4,
+    memoryUsageBytes: 3800000000,
+    memoryUsageMB: 3624.9,
+    diskReadMBps: 2,
+    diskWriteMBps: 2.2,
+    diskTotalMBps: 4.2,
+    networkUploadBytesPerSecond: 84000,
+    networkDownloadBytesPerSecond: 0,
+    networkMbps: 0.672,
+    gpuUsagePercentage: 0,
+    gpuEngines: [],
+    processes: ['systemd', 'dockerd', 'sshd'],
   },
   {
-    userId: 'user-guest',
-    userName: 'guest-sandbox',
-    avatar: null,
-    status: 'Disconnected',
-    processCount: 3,
-    cpuPercentage: 0.2,
-    memoryBytes: 280000000, // ~280 MB
-    diskBytesPerSec: 0,
-    networkBytesPerSec: 0,
+    username: 'guest-sandbox',
     sessionId: 2,
-    clientName: 'RDP Session #4910',
+    sessionStatus: 'Disconnected',
+    processCount: 3,
+    cpu: 0.2,
+    memoryUsageBytes: 280000000,
+    memoryUsageMB: 267,
+    diskReadMBps: 0,
+    diskWriteMBps: 0,
+    diskTotalMBps: 0,
+    networkUploadBytesPerSecond: 0,
+    networkDownloadBytesPerSecond: 0,
+    networkMbps: 0,
+    gpuUsagePercentage: 0,
+    gpuEngines: [],
+    processes: ['legacy32-helper.exe'],
   },
 ];
+
+// ==========================================
+// SERVICES
+// ==========================================
 
 export const INITIAL_SERVICES: ServiceDto[] = [
   {
     serviceName: 'JarvisSentinel',
+    pid: '1042',
     displayName: 'A.R.C. JARVIS Telemetry Sentinel Daemon',
     description: 'Provides real-time cross-platform hardware metrics, kernel hooks, and thermal telemetry for the JARVIS HUD.',
     status: 'Running',
@@ -745,6 +740,7 @@ export const INITIAL_SERVICES: ServiceDto[] = [
   },
   {
     serviceName: 'wuauserv',
+    pid: '2194',
     displayName: 'Windows Update Service',
     description: 'Enables the detection, download, and installation of updates for Windows and other programs.',
     status: 'Running',
@@ -756,6 +752,7 @@ export const INITIAL_SERVICES: ServiceDto[] = [
   },
   {
     serviceName: 'docker',
+    pid: '2190',
     displayName: 'Docker Container Virtualization Daemon',
     description: 'Persistent daemon that manages Docker containers, images, volumes, and overlay networks.',
     status: 'Running',
@@ -767,6 +764,7 @@ export const INITIAL_SERVICES: ServiceDto[] = [
   },
   {
     serviceName: 'PostgreSQL-x64-16',
+    pid: '',
     displayName: 'PostgreSQL Database Server 16',
     description: 'Relational database management server engine providing persistent high-concurrency storage.',
     status: 'Stopped',
@@ -778,6 +776,7 @@ export const INITIAL_SERVICES: ServiceDto[] = [
   },
   {
     serviceName: 'Spooler',
+    pid: '',
     displayName: 'Print Spooler Subsystem',
     description: 'Manages print jobs and handles interaction with printers connected locally and over network interfaces.',
     status: 'Stopped',
@@ -789,6 +788,7 @@ export const INITIAL_SERVICES: ServiceDto[] = [
   },
   {
     serviceName: 'sshd',
+    pid: '1824',
     displayName: 'OpenSSH SSH Server Daemon',
     description: 'Secure shell server providing encrypted communications and authenticated terminal management.',
     status: 'Running',
@@ -800,6 +800,7 @@ export const INITIAL_SERVICES: ServiceDto[] = [
   },
   {
     serviceName: 'AudioSrv',
+    pid: '3410',
     displayName: 'Windows Audio Core Pipeline',
     description: 'Manages audio streams for Windows-based programs. If stopped, audio devices and effects will not function properly.',
     status: 'Running',
@@ -811,6 +812,7 @@ export const INITIAL_SERVICES: ServiceDto[] = [
   },
   {
     serviceName: 'systemd-resolved',
+    pid: '780',
     displayName: 'Network Name Resolution Service',
     description: 'Provides local DNS and LLMNR/mDNS stub resolver and caching facilities to local applications.',
     status: 'Running',
